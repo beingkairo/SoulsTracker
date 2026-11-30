@@ -81,6 +81,13 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             Patch(typeof(HeroController), "Die", [typeof(bool), typeof(bool)], postfix: nameof(Observe));
             Patch(typeof(GameManager), "LoadGame", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "LoadGameFromUI", [typeof(int), typeof(SaveGameData)], prefix: nameof(StartingSelection));
+            // The slot menu can reject a corrupt save or replace/delete a slot without loading it.
+            Type saveSlotButton = typeof(GameManager).Assembly.GetType("UnityEngine.UI.SaveSlotButton", throwOnError: true)!;
+            Type baseEventData = AccessTools.TypeByName("UnityEngine.EventSystems.BaseEventData")
+                ?? throw new MissingMemberException("Silksong save-menu event data is unavailable.");
+            Patch(saveSlotButton, "OnSubmit", [baseEventData], prefix: nameof(StartingSelection));
+            Patch(saveSlotButton, "OverrideSaveData", [typeof(RestorePointData)], prefix: nameof(StartingSelection));
+            Patch(typeof(GameManager), "ClearSaveFile", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(string), typeof(int)], prefix: nameof(BeginNativeLoad), finalizer: nameof(EndNativeLoad));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], prefix: nameof(StartingSelection), postfix: nameof(Loaded));
             Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], prefix: nameof(StartingSelection), postfix: nameof(NewGame));
