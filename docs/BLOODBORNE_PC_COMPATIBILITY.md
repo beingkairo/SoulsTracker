@@ -1,29 +1,27 @@
 # Bloodborne v2.1.2 — shared PC runtime tracking
 
-Branch: `kairo/v2.1.2-bloodborne-compat`, isolated worktree `../SoulsTracker-v2.1.2-bloodborne`, based on released v2.1.1 commit `dc726c8a650083cd5e922a58528e794b0c11325b`. Updated 2026-11-07.
+## Tested environments
 
-## Outcome and live evidence
-
-Normal Desktop Bloodborne tracking now uses a shared PC game-layout reader alongside the existing shadPS4 compatibility path. No PC-port executable-name allowlist is used in Desktop discovery. The owner supplied these probe results and subsequently passed normal Desktop acceptance:
+SoulsTracker uses a shared PC game-layout reader alongside the shadPS4 reader. PC runtime discovery does not depend on the executable name. The following environments were tested:
 
 | Environment | Observed counter behavior | Evidence status |
 | --- | --- | --- |
-| shadPS4 v0.21.0, CUSA03173 / 1.09, PID 11336 | Existing v2.1.1 reader and fixed address `0x2080673B8` both changed 3 → 4 after a death; retained after character logout/login | Existing fixed-address tracking confirmed; preserved unchanged |
+| shadPS4 v0.21.0, CUSA03173 / 1.09 | The v2.1.1 reader and fixed address `0x2080673B8` both changed from 3 to 4 after a death; retained after character logout/login | Fixed-address tracking confirmed |
 | Mrsuss60 bbport v0.9.0 | `deaths=0 true_deaths=0` → one death → `deaths=1 true_deaths=0`; value retained | Shared image discovery and `GameDataMan + 0x88` counter demonstrated; normal Desktop acceptance passed |
 | Lantern Engine v0.9.38 | `deaths=0 true_deaths=0` → one death → `deaths=1 true_deaths=0`; subsequent read remained 1 / 0 | Same shared layout and counter demonstrated; normal Desktop acceptance passed |
-| deadinside28 Windows bbport (owner did not specify release version) | Correct total and +1 increments, stable subsequent reads | Normal Desktop acceptance passed through the shared reader |
+| deadinside28 Windows bbport (version not recorded) | Correct total and +1 increments, stable subsequent reads | Shared reader confirmed |
 
 The distinct changes of `deaths` while `true_deaths` stayed zero identify the field to integrate. This does not infer equivalence from equal initial values. The earlier shadPS4 structural `UnmatchedImage` does not invalidate its independently verified fixed-address reader and is not a requirement for the PC ports.
 
 The earlier attachment failure was Windows error 5 because the game was elevated and the probe was not. The diagnostic preserves that distinction; no process rights were expanded and no automatic elevation was introduced.
 
-**Acceptance passed:** the owner tested Mrsuss60, Lantern and deadinside28 through the development Desktop build. All passed correct totals and +1 increments, character logout/login, game restarts and stable counts without duplicate deaths. Existing shadPS4 tracking was verified previously. No additional port investigation or adapters are needed. Release preparation is authorized; publication and deployment remain separately gated.
+The three tested Windows ports retained correct totals across character logout/login and game restarts, without double-counting deaths.
 
 ## Desktop integration
 
 - [BloodborneRuntimeDeathReader.cs](../src/SoulsTracker.Infrastructure/BloodborneRuntimeDeathReader.cs) is the single registered Bloodborne reader in [App.xaml.cs](../src/SoulsTracker.Desktop/App.xaml.cs).
 - For shadPS4, it delegates to the unchanged `BloodborneActiveCharacterDeathReader` using that poll's borrowed process snapshot. The exact process/title gate, absolute four-byte address, decoding, plausibility checks and read-only handle lifecycle remain intact. Two exact shadPS4 host candidates still fail closed.
-- PC runtimes use the same image fingerprints and manager/character/loading checks already exercised by the owner probe. Desktop reads only the unsigned little-endian four-byte `deaths` field at manager + `0x88`. It does not read or use `true_deaths` as a tracking total.
+- PC runtimes use image fingerprints and manager, character, and loading checks. Desktop reads only the unsigned little-endian four-byte `deaths` field at manager + `0x88`. It does not read or use `true_deaths` as a tracking total.
 - Output remains one `GameId.Bloodborne`, source identity `bloodborne`, and cumulative snapshots. No per-port UI choice, new setting, additive death-event calculation, or separate tracking algorithm was added.
 - Existing selected-game polling, presentation, transient-unavailable handling, text/overlay publication and confirmation of lower totals are unchanged.
 
@@ -72,19 +70,3 @@ After identification, it requires aligned, readable manager/character pointers, 
 - No broad support claim is made for other regions, arbitrary patched binaries, co-op/respawn modifications or other forks. Source ancestry/launcher branding alone does not imply support.
 - Matching process privileges are required. Run normally for a normal game process; an elevated game requires an elevated tracker. The app does not request elevation automatically.
 - A lower total requires the existing two consistent sequential reads before publication. Closing an app or encountering ambiguity can retain the previously confirmed observation briefly under the existing unavailable policy; it is not a new synced read.
-
-## Automated checks
-
-**134 infrastructure tests passed**, including all original Bloodborne cases, new normal-reader tests for known and renamed filenames, verified deaths-only reads, unchanged fixed-address fallback, duplicate windows, unmatched launchers, multiple instances, loading/restarts/reused PIDs, zero/repeated/lower snapshots, torn reads, permission failures and bounded window discovery.
-
-**72 Desktop tests passed**, covering runtime publication/status contracts, lower-value confirmation and effective death-total consumers. The native Windows tests exercise actual read-only memory queries and top-level window enumeration. These synthetic cases supplement the completed owner Desktop acceptance.
-
-The accepted development build was a self-contained Windows x64 app using .NET 10.0.9. Release preparation sets the repository version to **2.1.2** with no prerelease suffix. The installer and portable distribution use the existing release build, dependency inventory, license, WebView2 and publication-integrity checks.
-
-## Release scope and remaining verification
-
-Bloodborne compatibility acceptance is complete. Before publication, review the prepared release notes and package integrity report. A brief smoke check of the final portable package (version, Bloodborne sync and settings persistence in an isolated data root) is sufficient; repeating the full port matrix is not required unless packaging changes affect runtime behavior.
-
-The existing two-stage publication workflow remains in use: source-pinned preparation produces an immutable artifact set and signed provenance; publication requires a separately approved manifest hash. A local candidate is explicitly unsigned metadata and cannot satisfy that publication gate.
-
-No Cloudflare/Hosted Overlay code or infrastructure, identities, URLs, production settings, released v2.1.1 artifacts or Hollow Knight work was changed. The primary worktree's existing Cloudflare test edit remains untouched.
