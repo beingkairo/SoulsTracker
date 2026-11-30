@@ -42,7 +42,6 @@ public sealed class UpdatePreferenceFeedbackTests
             var toggle = (CheckBox)window.FindName("CheckForUpdatesOnStartupCheckBox");
             var feedback = (TextBlock)window.FindName("UpdatePreferenceStatusTextBlock");
             var status = (TextBlock)window.FindName("UpdateCheckStatusTextBlock");
-            var row = (Grid)status.Parent;
             var scroll = (ScrollViewer)window.FindName("SettingsContentScrollViewer");
             var viewport = (ScrollContentPresenter)scroll.Template.FindName("PART_ScrollContentPresenter", scroll);
             Assert.True(check.Focus());
@@ -54,7 +53,7 @@ public sealed class UpdatePreferenceFeedbackTests
             AssertFullyVisible(toggle, viewport);
             Assert.Equal(committed, toggle.IsChecked);
             Assert.Equal(Visibility.Collapsed, feedback.Visibility);
-            Assert.Equal(6, toggle.TranslatePoint(new Point(), row).Y - row.ActualHeight, precision: 6);
+            Assert.Equal(6, toggle.TranslatePoint(new Point(), status).Y - status.ActualHeight, precision: 6);
             double normalOffset = scroll.VerticalOffset;
             int initialSaves = repository.Saves;
             var current = vm.UpdateCurrentVersion;
@@ -99,7 +98,7 @@ public sealed class UpdatePreferenceFeedbackTests
                 Assert.Equal(Visibility.Collapsed, feedback.Visibility);
                 Assert.Empty(feedback.Text);
                 Assert.Equal(normalOffset, scroll.VerticalOffset);
-                Assert.Equal(6, toggle.TranslatePoint(new Point(), row).Y - row.ActualHeight, precision: 6);
+                Assert.Equal(6, toggle.TranslatePoint(new Point(), status).Y - status.ActualHeight, precision: 6);
             }
         }
         finally { await vm.StopUpdateChecksAsync(); window.Close(); }

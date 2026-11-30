@@ -21,20 +21,12 @@ public sealed class UpdateLayoutTests
         return Task.CompletedTask;
     });
 
-    private static readonly string[] SupportedResults =
-    [
-        "All up to date.", "New version out!", "Checking for updates…",
-        "GitHub asked you to try again later.",
-        "Update information could not be verified. Try again or open the official Releases page.",
-        "Couldn’t reach GitHub right now. Check your connection and try again.",
-        "Update check cancelled. Try again when you’re ready."
-    ];
     [Theory]
     [InlineData(560d, 400d)]
     [InlineData(560d, 760d)]
     [InlineData(1060d, 760d)]
     [InlineData(1060d, 400d)]
-    public Task StatusAndActionsKeepTheirLayoutDuringDelayedCheck(double width, double height) => HostedConnectionTests.OnDispatcher(async () =>
+    public Task UpdateResultsAppearWhenUsefulWithoutMovingTheCheckAction(double width, double height) => HostedConnectionTests.OnDispatcher(async () =>
     {
         var checker = new UpdateSessionTests.ControlledChecker();
         var clock = new UpdatePresentationClock();
@@ -54,12 +46,13 @@ public sealed class UpdateLayoutTests
             var feedback = (TextBlock)window.FindName("UpdatePreferenceStatusTextBlock");
             Assert.False(feedback.IsVisible);
             var release = (Button)window.FindName("OpenUpdateReleasePageButton");
-            Assert.True(summary.IsVisible);
+            Assert.Equal("Installed version: 1.0.0", ((TextBlock)window.FindName("InstalledVersionTextBlock")).Text);
+            Assert.False(summary.IsVisible);
+            Assert.False(release.IsVisible);
             AppearanceGeometryTests.Capture(window, $"updates-{width}-{height}-idle");
-            double initialHeight = summary.ActualHeight;
-            double actionY = check.TranslatePoint(new Point(), summary).Y;
+            double actionY = check.TranslatePoint(new Point(), window).Y;
             var toggle = (CheckBox)window.FindName("CheckForUpdatesOnStartupCheckBox");
-            double toggleY = toggle.TranslatePoint(new Point(), summary).Y;
+            double toggleY = toggle.TranslatePoint(new Point(), window).Y;
             var foreground = status.Foreground;
             var buttonBackground = check.Background;
             var buttonForeground = check.Foreground;
@@ -68,6 +61,8 @@ public sealed class UpdateLayoutTests
             await Idle();
             Task pending = vm.CheckForUpdatesAsync();
             Assert.Equal(initialStatus, status.Text);
+            Assert.False(summary.IsVisible);
+            Assert.Equal(toggleY, toggle.TranslatePoint(new Point(), window).Y);
             Assert.Same(foreground, status.Foreground);
             Assert.Same(buttonBackground, check.Background);
             Assert.Same(buttonForeground, check.Foreground);
@@ -80,20 +75,17 @@ public sealed class UpdateLayoutTests
             await Idle();
             Assert.Equal("Checking for updates…", status.Text);
             AppearanceGeometryTests.Capture(window, $"updates-{width}-{height}-checking");
-            Assert.Equal(toggleY, toggle.TranslatePoint(new Point(), summary).Y);
-            Assert.Equal(initialHeight, summary.ActualHeight);
-            Assert.Equal(actionY, check.TranslatePoint(new Point(), summary).Y);
-            Assert.True(release.IsVisible);
+            Assert.True(summary.IsVisible);
+            Assert.Equal(actionY, check.TranslatePoint(new Point(), window).Y);
+            Assert.False(release.IsVisible);
             Assert.True(check.IsEnabled);
-            var label = (TextBlock)window.FindName("UpdateStatusLabel");
-            Assert.InRange(Math.Abs(label.TranslatePoint(new Point(), summary).Y - status.TranslatePoint(new Point(), summary).Y), 0, 1);
-            Assert.True(status.TranslatePoint(new Point(), summary).X > label.TranslatePoint(new Point(), summary).X);
             checker.Result.SetResult(new(ManualReleaseUpdateStatus.InvalidResponse));
             await pending;
             await Idle();
-            Assert.Equal(toggleY, toggle.TranslatePoint(new Point(), summary).Y);
-            Assert.Equal(initialHeight, summary.ActualHeight);
-            Assert.Equal(actionY, check.TranslatePoint(new Point(), summary).Y);
+            Assert.True(summary.IsVisible);
+            Assert.Contains("could not be verified", status.Text);
+            Assert.True(release.IsVisible);
+            Assert.Equal(actionY, check.TranslatePoint(new Point(), window).Y);
             Assert.True(check.IsEnabled);
             check.BringIntoView();
             await Idle();
@@ -105,15 +97,7 @@ public sealed class UpdateLayoutTests
             var measured = new TextBlock { Text = status.Text, FontFamily = status.FontFamily, FontSize = status.FontSize, TextWrapping = TextWrapping.Wrap };
             measured.Measure(new Size(status.ActualWidth, double.PositiveInfinity));
             Assert.True(status.ActualHeight >= measured.DesiredSize.Height - 1);
-            var row = (Grid)status.Parent;
-            foreach (string result in SupportedResults)
-            {
-                measured.Text = result;
-                measured.Measure(new Size(status.ActualWidth, double.PositiveInfinity));
-                Assert.True(row.ActualHeight >= measured.DesiredSize.Height - 1);
-            }
-            Assert.InRange(row.ActualHeight, 14, 32);
-            Assert.Equal(6, toggleY - row.TranslatePoint(new Point(0, row.ActualHeight), summary).Y, precision: 6);
+
             Assert.Equal("Check for updates", new ButtonAutomationPeer(check).GetName());
             Assert.True(release.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)));
             Assert.True(check.IsKeyboardFocused);
@@ -133,7 +117,7 @@ public sealed class UpdateLayoutTests
         checker.Result.SetResult(new(ManualReleaseUpdateStatus.UpdateAvailable, "2.0.0"));
         var launcher = new RecordingLauncher();
         await using var coordinator = new SerializedTrackerCoordinator(repository, new UpdateSessionTests.Publisher());
-        await using var vm = new DesktopTrackerViewModel(coordinator, manualReleaseUpdateChecker: checker, updateReleasePageLauncher: launcher, timeProvider: clock);
+        await using var vm = new DesktopTrackerViewModel(coordinator, manualReleaseUpdateChecker: checker, installedVersionProvider: () => "1.0.0", updateReleasePageLauncher: launcher, timeProvider: clock);
         await vm.InitializeAsync();
         var window = new MainWindow { DataContext = vm, Width = width, Height = height, ShowInTaskbar = false };
         try
@@ -206,6 +190,30 @@ public sealed class UpdateLayoutTests
             feedback.BringIntoView();
             await Idle();
             AppearanceGeometryTests.Capture(window, $"updates-{width}-{height}-save-failure");
+        }
+        finally { await vm.StopUpdateChecksAsync(); window.Close(); }
+    });
+
+    [Fact]
+    public Task UpToDateResultKeepsTheReleaseActionHidden() => HostedConnectionTests.OnDispatcher(async () =>
+    {
+        var checker = new UpdateSessionTests.ControlledChecker();
+        checker.Result.SetResult(new(ManualReleaseUpdateStatus.UpToDate));
+        await using var coordinator = new SerializedTrackerCoordinator(new UpdateSessionTests.Repository(), new UpdateSessionTests.Publisher());
+        await using var vm = new DesktopTrackerViewModel(coordinator, manualReleaseUpdateChecker: checker, installedVersionProvider: () => "1.0.0");
+        await vm.InitializeAsync();
+        var window = new MainWindow { DataContext = vm, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            ((TabItem)window.FindName("SettingsWorkspaceTab")).IsSelected = true;
+            await vm.CheckForUpdatesAsync();
+            await Idle();
+            var status = (TextBlock)window.FindName("UpdateCheckStatusTextBlock");
+            Assert.True(status.IsVisible);
+            Assert.Equal("All up to date.", status.Text);
+            Assert.False(((Button)window.FindName("OpenUpdateReleasePageButton")).IsVisible);
+            AppearanceGeometryTests.Capture(window, "updates-up-to-date");
         }
         finally { await vm.StopUpdateChecksAsync(); window.Close(); }
     });

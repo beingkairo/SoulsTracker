@@ -65,8 +65,8 @@ public sealed class HostedToggleInteractionTests
                 ((TabItem)window.FindName("OverlayWorkspaceTab")).IsSelected = true;
                 await Idle();
                 var check = (CheckBox)window.FindName("HostedOverlayEnabledCheckBox");
-                Assert.Equal("Enable hosted Overlay", new System.Windows.Automation.Peers.CheckBoxAutomationPeer(check).GetName());
-                Assert.Equal("Enable hosted Overlay", check.Content);
+                Assert.Equal("Enable hosted overlay", new System.Windows.Automation.Peers.CheckBoxAutomationPeer(check).GetName());
+                Assert.Equal("Enable hosted overlay", check.Content);
                 Assert.Null(window.FindName("HostedOverlayStatusTextBlock"));
                 Assert.False(((StackPanel)window.FindName("SettingsContentStack")).IsAncestorOf(check));
                 Assert.True(((ScrollViewer)window.FindName("OverlayConfigurationScrollViewer")).IsAncestorOf(check));

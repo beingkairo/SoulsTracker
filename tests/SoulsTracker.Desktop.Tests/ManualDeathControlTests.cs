@@ -31,6 +31,17 @@ public sealed class ManualDeathControlTests
             var characterSelector = (ComboBox)window.FindName("EldenRingProfileSlotSelector");
             var increment = FindButton(window, "Increase manual deaths");
             var decrement = FindButton(window, "Decrease manual deaths");
+            var tab = (TabItem)window.FindName("MainWorkspaceTab");
+            Assert.Equal("Tracker", tab.Header);
+            Assert.Equal("Tracker workspace", AutomationProperties.GetName(tab));
+            Assert.Equal("−1", decrement.Content);
+            Assert.Equal("+1", increment.Content);
+            Assert.True(decrement.TranslatePoint(new Point(), window).X < increment.TranslatePoint(new Point(), window).X);
+            Assert.All(new[] { decrement, increment }, button =>
+            {
+                Assert.True(button.ActualHeight >= 36);
+                Assert.True(button.ActualWidth >= 90);
+            });
             var unrelated = new HashSet<string>(StringComparer.Ordinal)
             {
                 nameof(tracker.ControlsEnabled), nameof(tracker.IsBusy), nameof(tracker.SelectedGame),

@@ -155,9 +155,9 @@ public sealed class SectionHelpControlTests
             Brush? sharedDividerBrush = null;
             foreach (var (workspace, sections) in new[]
             {
-                ("Main", new[] { ("GameSession", "GAME SESSION"), ("TotalDeaths", "TOTAL DEATHS") }),
-                ("Overlay", new[] { ("Overlay", "OVERLAY URL"), ("Preview", "PREVIEW"), ("Appearance", "APPEARANCE") }),
-                ("Settings", new[] { ("Updates", "OPTIONS"), ("GlobalHotkeys", "GLOBAL HOTKEYS"), ("StreamingTextExport", "TEXT EXPORT") })
+                ("Main", new[] { ("GameSession", "Game session"), ("TotalDeaths", "Total deaths") }),
+                ("Overlay", new[] { ("Overlay", "Hosted overlay"), ("Preview", "Preview"), ("Appearance", "Appearance") }),
+                ("Settings", new[] { ("Updates", "App settings"), ("GlobalHotkeys", "Global hotkeys"), ("StreamingTextExport", "Text export") })
             })
             {
                 ((TabItem)window.FindName(workspace + "WorkspaceTab")).IsSelected = true; await Idle();
@@ -169,7 +169,7 @@ public sealed class SectionHelpControlTests
                     var divider = Assert.IsType<Border>(header.Template.FindName("PrimarySectionHeaderDivider", header));
                     Assert.Equal(label, header.Header);
                     Assert.Equal(label, title.Text);
-                    Assert.Equal(FontWeights.Normal, title.FontWeight);
+                    Assert.Equal(FontWeights.SemiBold, title.FontWeight);
                     Assert.Equal(14, title.FontSize);
                     sharedStyle ??= title.Style;
                     Assert.Same(sharedStyle, title.Style);
@@ -196,10 +196,10 @@ public sealed class SectionHelpControlTests
             dockedHeader.ApplyTemplate();
             var dockedTitle = (TextBlock)dockedHeader.Template.FindName("PrimarySectionHeaderTitle", dockedHeader);
             var dockedDivider = (Border)dockedHeader.Template.FindName("PrimarySectionHeaderDivider", dockedHeader);
-            Assert.Equal("PREVIEW", dockedHeader.Header);
+            Assert.Equal("Preview", dockedHeader.Header);
             Assert.Same(sharedStyle, dockedTitle.Style);
             Assert.Equal(14, dockedTitle.FontSize);
-            Assert.Equal(FontWeights.Normal, dockedTitle.FontWeight);
+            Assert.Equal(FontWeights.SemiBold, dockedTitle.FontWeight);
             Assert.Equal(DependencyProperty.UnsetValue, dockedTitle.ReadLocalValue(TextBlock.FontSizeProperty));
             Assert.Same(sharedDividerBrush, dockedDivider.BorderBrush);
             Assert.Equal(new Thickness(0, 0, 0, 1), dockedDivider.BorderThickness);

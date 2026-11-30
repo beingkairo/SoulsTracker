@@ -113,7 +113,7 @@ public sealed class HollowKnightRefinementTests
             vm.ApplyRuntimeReaderResult(RuntimeGameReadResult.Unavailable(GameId.HollowKnight));
             await Idle();
             Assert.Equal("Hollow Knight wasn't found automatically. Click Choose Directory to select the game folder.", status.Text);
-            Assert.Same(statusPanel, status.Parent is StackPanel stack ? stack.Parent : null);
+            Assert.True(statusPanel.IsAncestorOf(status));
 
             Assert.Null(await vm.PrepareHollowKnightInstallAsync());
             await Idle();

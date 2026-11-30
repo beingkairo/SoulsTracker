@@ -17,6 +17,7 @@ namespace SoulsTracker.Desktop;
 /// <summary>Local appearance display; application commands remain owned by the editor.</summary>
 public sealed class AppearancePreview : Grid, IDisposable
 {
+    internal const double NormalHeight = 144;
     private DesktopTrackerViewModel? source;
     private bool updateQueued;
     private WebView2? browser;
@@ -30,7 +31,7 @@ public sealed class AppearancePreview : Grid, IDisposable
 
     public AppearancePreview()
     {
-        RowDefinitions.Add(new RowDefinition { Height = new GridLength(180) });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(NormalHeight) });
         Children.Add(unavailable);
         DataContextChanged += (_, _) => BindSource();
     }

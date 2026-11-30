@@ -228,6 +228,9 @@ public sealed class UniformPresentationControlTests
             var status = (TextBlock)window.FindName("RuntimeReaderStatusTextBlock");
             Assert.Same(status, Assert.Single(Tree(window).OfType<TextBlock>(), x => x.IsVisible && x.Text == status.Text));
             Assert.Contains("Refresh", status.Text, StringComparison.Ordinal);
+            var measured = new TextBlock { Text = status.Text, FontFamily = status.FontFamily, FontSize = status.FontSize, FontWeight = status.FontWeight, TextWrapping = TextWrapping.Wrap };
+            measured.Measure(new Size(status.ActualWidth, double.PositiveInfinity));
+            Assert.True(status.ActualHeight >= measured.DesiredSize.Height - 1);
         }
         finally { window.Close(); }
     });
