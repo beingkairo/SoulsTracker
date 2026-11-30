@@ -22,11 +22,18 @@ function New-DistributionFixture([string]$Fixture, [string]$PublishPath) {
         Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $destination
     }
     $null = New-Item -ItemType Directory -Path $PublishPath -Force
-    foreach ($relative in @('plugins/Soulstracker.DeathTracker/bin/Release/net472/Soulstracker.DeathTracker.dll', 'docs/licenses/HOLLOW-KNIGHT-MODDING-API.txt', 'docs/licenses/HOLLOW-KNIGHT-API-12620-NOTICES.txt')) {
-        $source = Join-Path $Fixture $relative
+    $pluginAssets = @{
+        'HollowKnight/Soulstracker.DeathTracker.dll' = 'plugins/Soulstracker.DeathTracker/bin/Release/net472/Soulstracker.DeathTracker.dll'
+        'HollowKnight/HOLLOW-KNIGHT-MODDING-API.txt' = 'docs/licenses/HOLLOW-KNIGHT-MODDING-API.txt'
+        'HollowKnight/HOLLOW-KNIGHT-API-12620-NOTICES.txt' = 'docs/licenses/HOLLOW-KNIGHT-API-12620-NOTICES.txt'
+        'Silksong/Soulstracker.Silksong.dll' = 'plugins/Soulstracker.Silksong/bin/Release/netstandard2.1/Soulstracker.Silksong.dll'
+        'Silksong/SILKSONG-TRACKING-DEPENDENCIES.txt' = 'docs/licenses/SILKSONG-TRACKING-DEPENDENCIES.txt'
+    }
+    foreach ($relative in $pluginAssets.Keys) {
+        $source = Join-Path $Fixture $pluginAssets[$relative]
         $null = New-Item -ItemType Directory -Path (Split-Path $source) -Force
         Set-Content -LiteralPath $source 'synthetic plugin distribution asset'
-        $destination = Join-Path $PublishPath ('HollowKnight/' + (Split-Path $relative -Leaf))
+        $destination = Join-Path $PublishPath $relative
         $null = New-Item -ItemType Directory -Path (Split-Path $destination) -Force
         Copy-Item -LiteralPath $source -Destination $destination
     }
@@ -105,7 +112,7 @@ if ($DefineFixturesOnly) { return }
 if ([string]::IsNullOrWhiteSpace($PayloadPath)) {
     $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('SoulsTracker-release-content-' + [guid]::NewGuid().ToString('N'))
     try {
-        foreach ($case in @('valid', 'missing-license', 'missing-notices', 'missing-text', 'changed-text', 'changed-upstream-notice', 'drift', 'target-extra', 'target-missing', 'dependency-extra', 'dependency-missing', 'project-missing', 'product-extra', 'product-version', 'product-unsafe', 'reference-extra', 'reference-version', 'reference-unsafe', 'unsafe-key', 'lock-drift', 'runtime-drift', 'project-runtime-drift', 'floating-runtime', 'missing-runtime', 'missing-satellite', 'symbol', 'private-directory', 'database', 'save', 'pairing', 'unknown-file', 'local-path', 'upstream-path', 'changed-upstream', 'upstream-private-path', 'template-path', 'template-private-path', 'template-changed-section', 'product-private-path', 'product-debug-record', 'api-package-component', 'api-package-duplicate')) {
+        foreach ($case in @('valid', 'missing-license', 'missing-notices', 'missing-text', 'changed-text', 'changed-upstream-notice', 'drift', 'target-extra', 'target-missing', 'dependency-extra', 'dependency-missing', 'project-missing', 'product-extra', 'product-version', 'product-unsafe', 'reference-extra', 'reference-version', 'reference-unsafe', 'unsafe-key', 'lock-drift', 'runtime-drift', 'project-runtime-drift', 'floating-runtime', 'missing-runtime', 'missing-satellite', 'symbol', 'private-directory', 'database', 'save', 'pairing', 'unknown-file', 'local-path', 'upstream-path', 'changed-upstream', 'upstream-private-path', 'template-path', 'template-private-path', 'template-changed-section', 'product-private-path', 'product-debug-record', 'api-package-component', 'api-package-duplicate', 'silksong-missing', 'silksong-changed')) {
             $fixture = Join-Path $fixtureRoot $case
             $payload = Join-Path $fixture 'payload'
             New-DistributionFixture $fixture $payload
@@ -114,6 +121,8 @@ if ([string]::IsNullOrWhiteSpace($PayloadPath)) {
             $expected = ''
             $diagnostics = @()
             switch ($case) {
+                'silksong-missing' { Remove-Item (Join-Path $payload 'Silksong/Soulstracker.Silksong.dll'); $expected = 'A required plugin asset is missing: Silksong/Soulstracker.Silksong.dll' }
+                'silksong-changed' { Add-Content (Join-Path $payload 'Silksong/Soulstracker.Silksong.dll') 'changed'; $expected = 'Plugin asset differs from the reviewed build or notice: Silksong/Soulstracker.Silksong.dll' }
                 { $_ -in @('api-package-component', 'api-package-duplicate') } {
                     $zipPath = Join-Path $payload 'HollowKnight/api-12620.zip'
                     $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Update)

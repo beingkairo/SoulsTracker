@@ -1,6 +1,10 @@
 # Release preparation
 
-The v2.2.2 release source is pinned to `ad1ecee92c587ec9d5e68746f3a7588f83a333db`, with source tree `e05e147f90f7e00717d889804b8249c2680596a1`. This candidate contains the TikTok LIVE Studio hosted-overlay compatibility fix. Release-control changes are committed separately and pin these immutable identities. Build inputs must match the pinned release source. Release artifact hashes are recorded by the signed preparation run; publication requires approval of that run, artifact, and manifest hash.
+The v2.3.0 release source is pinned to `843ac071054588f16fddca8e79725b25678ace71`, with source tree `5b0ac38f2fccc092479e78a47aa6eea152636149` and reviewed implementation `624641486ac456ab8b9eafa68a9354845c0c808f`. Release controls pin these identities separately from the source. Build inputs must match the pinned release source. The signed preparation run records artifact hashes; publication requires approval of that run, artifact, and manifest hash.
+
+## Silksong distribution
+
+Both Windows packages include the first-party Silksong tracking DLL and dependency notices. The desktop assembly embeds the expected plugin SHA-256 and checks it before plugin installation. The build verifies pinned reference archives; it does not distribute BepInEx, Harmony, or Silksong game files. Users supply the supported Windows Steam game and BepInExPack for Silksong separately. See [Silksong tracking](SILKSONG.md) for supported versions, setup and recovery.
 
 ## Hollow Knight build input
 
