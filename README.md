@@ -16,6 +16,7 @@ A simple death counter for supported games.
 - Black Myth: Wukong
 - Lies of P
 - Hollow Knight
+- Hollow Knight: Silksong
 
 ## Features
 
@@ -26,6 +27,8 @@ A simple death counter for supported games.
 - Global hotkeys
 
 Hollow Knight uses the included persistent death tracking plugin and the [Hollow Knight Modding API](https://github.com/hk-modding/api). Select Hollow Knight, choose the game folder and click **Install Death Tracking**. Counts continue while SoulsTracker is closed and are separated by save. Windows profiles cover 1.5.78.11833 with official API v77 and the verified Steam 1.5.12620 build with a pinned source build of API 78 from upstream PR #164. API 78 remains unreleased and requires live gameplay validation before release. See [Hollow Knight tracking](docs/HOLLOW-KNIGHT.md) for installation, limitations and uninstallation.
+
+Silksong supports Windows Steam version 1.0.30000 (build 22479045). Install BepInExPack for Silksong 1.0.3 separately; SoulsTracker discovers the game and installs its own tracking plugin. See [Silksong tracking](docs/SILKSONG.md) for setup and recovery.
 
 ## Getting started
 

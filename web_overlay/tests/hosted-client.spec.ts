@@ -54,7 +54,7 @@ test("strict canonical page and fragment-only identity allow only the observed L
     base.replace("#", `?winName=${windowName}&winName=${windowName}#`),
     base.replace("#", "?winName=browser_bad#"),
     base.replace("#", `?winName=${"browser_" + "a".repeat(200)}#`),
-    base.replace("#", `?utm_source=chatgpt.com&winName=${windowName}#`),
+    base.replace("#", `?utm_source=referrer.example&winName=${windowName}#`),
     base + "&read=x", base + "&title=x", base.replace("/soulstracker/#", "/soulstracker/?id=x#"),
     base.replace("/soulstracker/", "/overlay/"), base.replace("/soulstracker/", "/"), base.replace("/soulstracker/", "/soulstracker"),
     base.replace("https:", "http:"), base.replace("overlay.test", "user@overlay.test"), base.replace("#id=", "#%69d="),
