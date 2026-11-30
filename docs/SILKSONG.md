@@ -24,8 +24,16 @@ same slot uses its existing tracked total rather than rewinding it to the
 save's restore point. If a marked save's record is missing or an older
 unmarked copy cannot be identified, tracking is unavailable. Restore the
 matching local records from backup; do not overwrite them with a new zero.
+Save normally after first opening a tracked run. An interruption before
+the first native save persists its ID may leave a total that cannot be
+matched to the unmarked save. After an unexpected game exit, reopen the
+tracked save to show its verified total again.
 
 Uninstalling removes only the SoulsTracker plugin and retains all totals
 and manual additions. Reinstall in the same game directory under the same
-Windows user to recover that installation identity. A moved game directory
-is treated as a separate installation.
+Windows user to recover that installation identity. Keep the matching
+registration under `%LOCALAPPDATA%\SoulsTracker\SilksongInstallations`
+with your record backups. A moved or copied game directory is treated as a
+separate installation; a copied plugin does not activate there.
+With the game closed, move any copied `BepInEx/plugins/SoulsTracker.Silksong`
+folder out of the new game directory before installing tracking there.

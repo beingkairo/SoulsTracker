@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Soulstracker.Silksong;
 
 namespace SoulsTracker.Infrastructure;
 
@@ -19,7 +20,7 @@ public sealed class SilksongPluginInstaller
     /// <param name="payload">Path to the first-party plugin DLL.</param>
     /// <param name="trustedDigest">SHA-256 from the trusted build or package manifest, not computed from the install input.</param>
     public SilksongPluginInstaller(string payload, string trustedDigest) : this(payload, trustedDigest, SilksongInstallDiscovery.Inspect, SilksongInstallDiscovery.Running,
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SoulsTracker", "SilksongInstallations"))
+        InstallationIdentityPath.DefaultRoot)
     { }
 
     internal SilksongPluginInstaller(string payload, string trustedDigest, Func<string, SilksongInstallation?> inspect, Func<bool> running, string identities)
@@ -68,8 +69,7 @@ public sealed class SilksongPluginInstaller
         RequireClosed();
         string final = PluginPath(directory);
         CheckOwned(final, installation);
-        if (ResolveIdentity(directory, installation) != installation)
-            throw new IOException("The installed plugin does not match this folder's saved installation identity.");
+
         string stage = StagePath(directory);
         RequireClosed();
         Directory.Move(final, stage);
@@ -90,28 +90,28 @@ public sealed class SilksongPluginInstaller
         return path;
     }
 
-    public static Guid? ReadInstalledIdentity(string directory)
+    public static Guid? ReadInstalledIdentity(string directory) => ReadInstalledIdentity(directory, InstallationIdentityPath.DefaultRoot);
+
+    internal static Guid? ReadInstalledIdentity(string directory, string identities)
     {
         try
         {
             string path = PluginPath(directory);
             Guid id = ReadIdentity(Path.Combine(path, IdentityName));
             CheckOwned(path, id);
-            return id;
+            return ReadIdentity(InstallationIdentityPath.ForDirectory(identities, directory)) == id ? id : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         { return null; }
     }
 
-    private Guid ResolveIdentity(string directory, Guid? verifiedExisting = null)
+    private Guid ResolveIdentity(string directory)
     {
-        string normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)).ToUpperInvariant();
-        string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
-        string path = Path.Combine(identities, key + ".id");
+        string path = InstallationIdentityPath.ForDirectory(identities, directory);
         HollowKnightInstallDiscovery.EnsureSafePath(path);
         if (File.Exists(path)) return ReadIdentity(path);
         Directory.CreateDirectory(identities);
-        Guid created = verifiedExisting ?? Guid.NewGuid();
+        Guid created = Guid.NewGuid();
         string staging = Path.Combine(identities, Guid.NewGuid().ToString("N") + ".tmp");
         try
         {

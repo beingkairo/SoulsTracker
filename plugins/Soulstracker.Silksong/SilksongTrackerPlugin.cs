@@ -34,6 +34,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
     private Guid run;
     private int slot;
     private PlayerData? newRunPlayer;
+    private DeathRecord? lastClosedRecord;
     private int pid;
     private long started;
     private DateTime nextHeartbeat;
@@ -51,17 +52,23 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             RequireUnlinked(idPath);
             if (new FileInfo(idPath).Length > 64 || !Guid.TryParseExact(File.ReadAllText(idPath).Trim(), "D", out installation) || installation == Guid.Empty)
                 throw new IOException("Invalid tracking installation identity.");
+            using (Process process = Process.GetCurrentProcess())
+            {
+                string gameDirectory = Path.GetDirectoryName(process.MainModule?.FileName)
+                    ?? throw new IOException("Silksong executable path unavailable.");
+                string binding = InstallationIdentityPath.ForDirectory(InstallationIdentityPath.DefaultRoot, gameDirectory);
+                RequireUnlinked(binding);
+                if (new FileInfo(binding).Length != 36 || File.ReadAllText(binding) != installation.ToString("D"))
+                    throw new IOException("Silksong tracking is not registered for this game directory.");
+                pid = process.Id;
+                started = process.StartTime.ToUniversalTime().Ticks;
+            }
             string records = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SoulsTracker", "SilksongRecords", installation.ToString("D"));
             string leasePath = Path.Combine(records, "writer.lock");
             RequireUnlinked(leasePath);
             Directory.CreateDirectory(records);
             lease = new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            using (Process process = Process.GetCurrentProcess())
-            {
-                pid = process.Id;
-                started = process.StartTime.ToUniversalTime().Ticks;
-            }
             store = new RecordStore(records, DeathRecordGame.Silksong);
             tracking = new SilksongRunTracking(store, installation);
             heroState = AccessTools.Field(typeof(HeroController), "cState");
@@ -76,6 +83,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], postfix: nameof(Loaded));
             Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], postfix: nameof(NewGame));
             Patch(typeof(GameManager), "GetSaveGameData", [typeof(int)], postfix: nameof(PrepareSaveData));
+            Patch(typeof(GameManager), "PreparePlayerDataForSave", [typeof(int)], postfix: nameof(PrepareGameSave));
             SceneManager.activeSceneChanged += SceneChanged;
             Logger.LogInfo("Silksong tracking initialized for " + GameVersion + ".");
         }
@@ -129,11 +137,14 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private static void NewGame(GameManager __instance) => instance?.Guard(() => instance?.Open(__instance.sceneData, __instance.profileID, true));
 
-    private static void PrepareSaveData(SaveGameData __result, int __0) => instance?.Guard(() => instance?.ReapplyNewRunMarker(__result, __0));
+    private static void PrepareSaveData(SaveGameData __result, int __0) => instance?.Guard(() => instance?.ReapplyNewRunMarker(__result.playerData, __result.sceneData, __0));
+
+    private static void PrepareGameSave(GameManager __instance, int __0) => instance?.Guard(() => instance?.ReapplyNewRunMarker(__instance.playerData, __instance.sceneData, __0));
 
     private void Open(SceneData data, int selectedSlot, bool startingNew, string? nativeJson = null)
     {
-        Close();
+        try { Close(); }
+        finally { lastClosedRecord = null; }
         if (selectedSlot is < 1 or > 4) return;
         Guid id = Guid.Empty;
         bool needsMarker = false;
@@ -160,11 +171,11 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
         return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(nativeJson))).Replace("-", "");
     }
 
-    private void ReapplyNewRunMarker(SaveGameData data, int savingSlot)
+    private void ReapplyNewRunMarker(PlayerData player, SceneData data, int savingSlot)
     {
         // StartNewGame can precede the scene-data reset. Mark only snapshots of its new PlayerData.
-        if (newRunPlayer is not null && slot == savingSlot && ReferenceEquals(newRunPlayer, data.playerData) && ReadMarker(data.sceneData) != run)
-            WriteMarker(data.sceneData, run);
+        if (newRunPlayer is not null && slot == savingSlot && ReferenceEquals(newRunPlayer, player) && ReadMarker(data) != run)
+            WriteMarker(data, run);
     }
 
     private static Guid? ReadMarker(SceneData scene) => SaveRunIdentity.Read(
@@ -187,9 +198,19 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private void Close()
     {
+        bool hadRun = slot != 0;
         slot = 0;
         newRunPlayer = null;
-        try { Publish(); }
+        if (hadRun) lastClosedRecord = null;
+        try
+        {
+            Publish();
+            if (hadRun)
+            {
+                tracking.Flush();
+                lastClosedRecord = tracking.PublishedRecord;
+            }
+        }
         finally { tracking.Close(); }
     }
 
@@ -220,7 +241,11 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             instance = null;
             SceneManager.activeSceneChanged -= SceneChanged;
             patches?.UnpatchSelf();
-            Guard(Close);
+            Guard(() =>
+            {
+                Close();
+                store.WriteSilksongStatus(installation, pid, started, lastClosedRecord, closed: true);
+            });
         }
         lease?.Dispose();
         lease = null;

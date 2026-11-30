@@ -61,14 +61,15 @@ public sealed class RecordStore
             DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture), available ? "active" : "unavailable") + "\n");
     }
 
-    internal void WriteSilksongStatus(Guid installation, int processId, long startedTicks, DeathRecord? active)
+    internal void WriteSilksongStatus(Guid installation, int processId, long startedTicks, DeathRecord? active, bool closed = false)
     {
         if (Game != DeathRecordGame.Silksong || (active is not null && (active.Game != Game || active.Installation != installation)))
             throw new IOException("Tracking heartbeat ownership mismatch.");
         var format = System.Globalization.CultureInfo.InvariantCulture;
         AtomicWrite(Path.Combine(root, "tracking.status"), string.Join("\n", "SOULSTRACKER-SS-STATUS-2", installation.ToString("D"),
             processId.ToString(format), startedTicks.ToString(format), DateTime.UtcNow.Ticks.ToString(format),
-            active?.Run.ToString("D") ?? "unavailable", active?.Revision.ToString(format) ?? "0") + "\n");
+            active is null ? "unavailable" : (closed ? "saved:" : "") + active.Run.ToString("D"),
+            active?.Revision.ToString(format) ?? "0") + "\n");
     }
 
     internal (Guid Run, string Fingerprint)? ReadSilksongEnrollment(int slot)

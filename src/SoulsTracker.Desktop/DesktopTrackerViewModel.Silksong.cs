@@ -47,9 +47,11 @@ public sealed partial class DesktopTrackerViewModel
     }
 
     internal Task DiscoverSilksongAsync() => InspectSilksongAsync(SilksongGameDirectory, allowDiscovery: true);
-    internal Task ChooseSilksongDirectoryAsync(string directory) => InspectSilksongAsync(directory, allowDiscovery: false);
+    internal Task ChooseSilksongDirectoryAsync(string directory, Func<string, SilksongInstallation?>? inspect = null,
+        Func<string, Guid?>? readIdentity = null) => InspectSilksongAsync(directory, allowDiscovery: false, inspect, readIdentity);
 
-    private async Task InspectSilksongAsync(string? directory, bool allowDiscovery)
+    private async Task InspectSilksongAsync(string? directory, bool allowDiscovery,
+        Func<string, SilksongInstallation?>? inspect = null, Func<string, Guid?>? readIdentity = null)
     {
         if (!IsSilksongSelected || IsBusy || silksongSetupPending) return;
         long version = ++silksongInspectionVersion;
@@ -61,8 +63,8 @@ public sealed partial class DesktopTrackerViewModel
             var result = await Task.Run(() =>
             {
                 string? path = directory ?? (allowDiscovery ? SilksongInstallDiscovery.Discover() : null);
-                SilksongInstallation? game = path is null ? null : SilksongInstallDiscovery.Inspect(path);
-                Guid? id = game is { Supported: true, HasSupportedLoader: true } ? SilksongPluginInstaller.ReadInstalledIdentity(game.Directory) : null;
+                SilksongInstallation? game = path is null ? null : (inspect ?? SilksongInstallDiscovery.Inspect)(path);
+                Guid? id = game is null ? null : (readIdentity ?? SilksongPluginInstaller.ReadInstalledIdentity)(game.Directory);
                 return (Game: game, Id: id);
             });
             if (!IsSilksongSelected || version != silksongInspectionVersion) return;

@@ -41,25 +41,41 @@ public sealed class SilksongRunTrackingTests : IDisposable
     }
 
     [Fact]
-    public void PendingEnrollmentRecoversOnlyTheSameUnmarkedSaveAfterRestart()
+    public void PendingEnrollmentBeforeRecordCreationRecoversOnlyTheSameUnmarkedSave()
     {
         Guid installation = Guid.NewGuid();
         var store = new RecordStore(root, DeathRecordGame.Silksong);
         var first = new SilksongRunTracking(store, installation);
-        first.Open(1, () => first.Resolve(null, 1, false, new string('A', 64)));
-        Guid run = first.PublishedRecord!.Run;
-        first.AcceptedDeath();
+        (Guid run, _) = first.Resolve(null, 1, false, new string('A', 64));
 
         var restarted = new SilksongRunTracking(store, installation);
         Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('B', 64))));
         restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('A', 64)));
         Assert.Equal(run, restarted.PublishedRecord?.Run);
-        Assert.Equal(1, restarted.PublishedRecord?.Total);
+        Assert.Equal(0, restarted.PublishedRecord?.Total);
+        restarted.AcceptedDeath();
 
         restarted.ConfirmEnrollment(1, run);
         Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('A', 64))));
         restarted.Open(1, () => restarted.Resolve(run, 1, false, null));
         Assert.Equal(1, restarted.PublishedRecord?.Total);
+    }
+
+    [Fact]
+    public void UnmarkedRestoreCannotRecoverPublishedRunEvenBeforeMarkedReload()
+    {
+        Guid installation = Guid.NewGuid();
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, installation);
+        string fingerprint = new('A', 64);
+        tracking.Open(1, () => tracking.Resolve(null, 1, false, fingerprint));
+        Guid run = tracking.PublishedRecord!.Run;
+        tracking.AcceptedDeath();
+        tracking.Close();
+
+        Assert.Throws<IOException>(() => tracking.Open(1, () => tracking.Resolve(null, 1, false, fingerprint)));
+        tracking.Open(1, () => tracking.Resolve(run, 1, false, null));
+        Assert.Equal(1, tracking.PublishedRecord?.Total);
     }
 
     [Fact]

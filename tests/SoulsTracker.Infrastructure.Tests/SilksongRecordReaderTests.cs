@@ -46,6 +46,12 @@ public sealed class SilksongRecordReaderTests : IDisposable
         store.Publish(record);
         Assert.Null(reader.Read(root, installation).Record);
         store.Commit(record);
+        store.WriteSilksongStatus(installation, 42, DateTime.UtcNow.Ticks, record);
+        Assert.Null(reader.Read(root, installation).Record);
+        store.WriteSilksongStatus(installation, 42, DateTime.UtcNow.Ticks, null);
+        Assert.Null(reader.Read(root, installation).Record);
+
+        store.WriteSilksongStatus(installation, 42, DateTime.UtcNow.Ticks, record, closed: true);
         Assert.Equal(1, reader.Read(root, installation).Record?.Total);
         new RecordStore(records).Commit(new DeathRecord(installation, run, 1, 1, 2, DateTime.UtcNow.Ticks));
         Assert.Null(reader.Read(root, installation).Record);

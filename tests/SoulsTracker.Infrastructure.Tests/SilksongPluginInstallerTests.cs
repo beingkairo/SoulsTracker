@@ -58,7 +58,7 @@ public sealed class SilksongPluginInstallerTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ReinstallRetainsInstallationIdentityAndSeparatesOtherDirectories(bool legacyReceipt)
+    public void ReinstallOnlyRetainsIdentityWithOriginalDirectoryRegistration(bool missingRegistration)
     {
         Directory.CreateDirectory(root);
         string payload = Path.Combine(root, "payload.dll");
@@ -67,15 +67,40 @@ public sealed class SilksongPluginInstallerTests : IDisposable
         string second = Path.Combine(root, "other-game");
         var installer = CreateInstaller(payload);
         Guid original = installer.Install(first);
-        if (legacyReceipt) Directory.Delete(Path.Combine(root, "identities"), recursive: true);
+        if (missingRegistration) Directory.Delete(Path.Combine(root, "identities"), recursive: true);
         installer.Remove(first, original);
         var restarted = CreateInstaller(payload);
-        Assert.Equal(original, restarted.Install(first + Path.DirectorySeparatorChar));
+        Guid reinstalled = restarted.Install(first + Path.DirectorySeparatorChar);
+        if (missingRegistration) Assert.NotEqual(original, reinstalled);
+        else Assert.Equal(original, reinstalled);
         Assert.NotEqual(original, restarted.Install(second));
     }
 
     private SilksongPluginInstaller CreateInstaller(string payload, bool running = false) =>
         new(payload, TrustedDigest, static p => new(p, "1.0.30000", true, true), () => running, Path.Combine(root, "identities"));
+
+    [Fact]
+    public void RemovingCopiedPluginDoesNotRegisterItsOriginalIdentity()
+    {
+        Directory.CreateDirectory(root);
+        string payload = Path.Combine(root, "payload.dll");
+        File.WriteAllText(payload, "first-party payload");
+        string original = Path.Combine(root, "original");
+        string copy = Path.Combine(root, "copy");
+        var installer = CreateInstaller(payload);
+        Guid id = installer.Install(original);
+        string copiedPlugin = SilksongPluginInstaller.PluginPath(copy);
+        Directory.CreateDirectory(copiedPlugin);
+        foreach (string file in Directory.GetFiles(SilksongPluginInstaller.PluginPath(original)))
+            File.Copy(file, Path.Combine(copiedPlugin, Path.GetFileName(file)));
+
+        string identities = Path.Combine(root, "identities");
+        Assert.Equal(id, SilksongPluginInstaller.ReadInstalledIdentity(original, identities));
+        Assert.Null(SilksongPluginInstaller.ReadInstalledIdentity(copy, identities));
+
+        installer.Remove(copy, id);
+        Assert.NotEqual(id, installer.Install(copy));
+    }
 
     public void Dispose()
     {

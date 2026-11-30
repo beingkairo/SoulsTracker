@@ -57,31 +57,28 @@ public sealed class SilksongRecordReader : IRuntimeGameDeathReader
             if (ReadBounded(runFile) != active) return (null, "Tracking unavailable");
 
             bool online = running();
-            string? status = null;
             string statusFile = Path.Combine(installationRoot, "tracking.status");
-            if (online)
-            {
-                status = ReadBounded(statusFile);
-                string executable = Path.Combine(Path.GetFullPath(directory), SilksongInstallDiscovery.Executable);
-                if (!IsActive(status, executable, record)) return (null, "Tracking unavailable");
-            }
+            string status = ReadBounded(statusFile);
+            string executable = Path.Combine(Path.GetFullPath(directory), SilksongInstallDiscovery.Executable);
+            if (!MatchesStatus(status, executable, record, online)) return (null, "Tracking unavailable");
             if (ReadBounded(activeFile) != active || ReadBounded(runFile) != active ||
-                (online ? ReadBounded(statusFile) != status : running())) return (null, "Tracking unavailable");
+                ReadBounded(statusFile) != status || running() != online) return (null, "Tracking unavailable");
             return (record, online ? "Tracking active" : "Saved total (game closed)");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         { return (null, "Tracking unavailable"); }
     }
 
-    private bool IsActive(string status, string executable, DeathRecord record)
+    private bool MatchesStatus(string status, string executable, DeathRecord record, bool online)
     {
         string[] fields = status.Split('\n');
         return fields.Length == 8 && fields[0] == "SOULSTRACKER-SS-STATUS-2" && fields[1] == record.Installation.ToString("D") &&
             int.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out int pid) && pid > 0 &&
-            long.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out long started) &&
-            long.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out long ticks) && ticks <= DateTime.MaxValue.Ticks &&
-            now().UtcTicks - ticks is >= 0 and <= TimeSpan.TicksPerSecond * 10 && fields[5] == record.Run.ToString("D") &&
-            fields[6] == record.Revision.ToString(CultureInfo.InvariantCulture) && fields[7].Length == 0 && matchesProcess(executable, pid, started);
+            long.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out long started) && started > 0 &&
+            long.TryParse(fields[4], NumberStyles.None, CultureInfo.InvariantCulture, out long ticks) && ticks >= started && ticks <= DateTime.MaxValue.Ticks &&
+            fields[5] == (online ? "" : "saved:") + record.Run.ToString("D") &&
+            fields[6] == record.Revision.ToString(CultureInfo.InvariantCulture) && fields[7].Length == 0 &&
+            (!online || (now().UtcTicks - ticks is >= 0 and <= TimeSpan.TicksPerSecond * 10 && matchesProcess(executable, pid, started)));
     }
 
     private static string ReadBounded(string file)

@@ -43,6 +43,54 @@ public sealed class EffectiveDeathTotalConsumerTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public async Task SilksongRefreshAllowsRemovingOwnedPluginWhenLoaderIsDisabled()
+    {
+        string directory = Path.GetFullPath("silksong");
+        Guid installation = Guid.NewGuid();
+        var state = new PersistentTrackerState(1, GameId.Silksong, OverlayConfiguration.Default,
+            silksong: new SilksongConfiguration(directory, installation));
+        var repository = new MemoryRepository(state);
+        await using var coordinator = new SerializedTrackerCoordinator(repository, new NullPublisher());
+        var tracker = new DesktopTrackerViewModel(coordinator);
+        await tracker.InitializeAsync();
+
+        await tracker.ChooseSilksongDirectoryAsync(directory,
+            path => new SilksongInstallation(path, "1.0.30000", Supported: true, HasSupportedLoader: false),
+            path => path == directory ? installation : null);
+
+        Assert.True(tracker.CanRemoveSilksong);
+        Assert.False(tracker.CanInstallSilksong);
+        Assert.Equal(installation, repository.State.Silksong.InstallationId);
+    }
+
+    [Fact]
+    public async Task TextExportDoesNotCarrySilksongTotalIntoUnavailableProcessGame()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"souls-tracker-{Guid.NewGuid():N}.txt");
+        var config = new TextExportConfiguration(path, true);
+        var silksong = new PersistentTrackerState(1, GameId.Silksong, OverlayConfiguration.Default,
+            textExports: config, silksong: new SilksongConfiguration("silksong", Guid.NewGuid()));
+        var remastered = new PersistentTrackerState(1, GameId.Ds1, OverlayConfiguration.Default,
+            textExports: config);
+        var observation = new PersistentPluginObservation(EffectiveDeathTotalResult.SourceIdentityFor(silksong),
+            Guid.NewGuid(), 1, 2, 3, DateTimeOffset.UtcNow);
+        try
+        {
+            await using var publisher = new TextExportStatePublisher();
+            var written = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            publisher.WriteCompleted += (_, success) => written.TrySetResult(success);
+            publisher.PublishRuntimeObservation(silksong, RuntimeGameReadResult.FromSilksong(observation, "Tracking active"));
+            Assert.True(await written.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal("Total Deaths: 2", await File.ReadAllTextAsync(path));
+            written = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await publisher.PublishAsync(new(remastered, TrackerCommandType.SelectGame));
+            Assert.True(await written.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Empty(await File.ReadAllTextAsync(path));
+        }
+        finally { File.Delete(path); }
+    }
+
     [Theory]
     [InlineData(12, EffectiveDeathTotalStatus.Synced, 12)]
     [InlineData(0, EffectiveDeathTotalStatus.Zero, 0)]

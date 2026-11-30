@@ -35,12 +35,13 @@ internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
         }
         if (marker is { } existing) return (existing, false);
         if (fingerprint is null) throw new IOException("An unmarked restore has no verified Silksong save identity.");
+        // Once a run has a record, the exact pre-enrollment save could be an older restore.
+        if (HasHistory(slot)) throw new IOException("This save is missing its tracking identity. Previous records were preserved.");
         if (pending is { } enrollment)
         {
             if (enrollment.Fingerprint == fingerprint) return (enrollment.Run, true);
             throw new IOException("This save differs from the pending Silksong enrollment. Previous records were preserved.");
         }
-        if (HasHistory(slot)) throw new IOException("This save is missing its tracking identity. Previous records were preserved.");
         Guid run = Guid.NewGuid();
         store.WriteSilksongEnrollment(slot, run, fingerprint);
         return (run, true);
