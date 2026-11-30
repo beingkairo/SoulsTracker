@@ -46,9 +46,9 @@ public sealed partial class DesktopTrackerViewModel
             nameof(CanDecrementSilksongDeaths), token, () => CanIncrementSilksongDeaths, nameof(CanIncrementSilksongDeaths));
     }
 
-    internal Task DiscoverSilksongAsync() => InspectSilksongAsync(SilksongGameDirectory, allowDiscovery: true);
-    internal Task ChooseSilksongDirectoryAsync(string directory, Func<string, SilksongInstallation?>? inspect = null,
-        Func<string, Guid?>? readIdentity = null) => InspectSilksongAsync(directory, allowDiscovery: false, inspect, readIdentity);
+    internal Task DiscoverSilksongAsync(Func<string, SilksongInstallation?>? inspect = null, Func<string, Guid?>? readIdentity = null) =>
+        InspectSilksongAsync(SilksongGameDirectory, allowDiscovery: true, inspect, readIdentity);
+    internal Task ChooseSilksongDirectoryAsync(string directory) => InspectSilksongAsync(directory, allowDiscovery: false);
 
     private async Task InspectSilksongAsync(string? directory, bool allowDiscovery,
         Func<string, SilksongInstallation?>? inspect = null, Func<string, Guid?>? readIdentity = null)
@@ -64,11 +64,12 @@ public sealed partial class DesktopTrackerViewModel
             {
                 string? path = directory ?? (allowDiscovery ? SilksongInstallDiscovery.Discover() : null);
                 SilksongInstallation? game = path is null ? null : (inspect ?? SilksongInstallDiscovery.Inspect)(path);
-                Guid? id = game is null ? null : (readIdentity ?? SilksongPluginInstaller.ReadInstalledIdentity)(game.Directory);
+                string? ownedPath = game?.Directory ?? path;
+                Guid? id = ownedPath is null ? null : (readIdentity ?? SilksongPluginInstaller.ReadInstalledIdentity)(ownedPath);
                 return (Game: game, Id: id);
             });
             if (!IsSilksongSelected || version != silksongInspectionVersion) return;
-            if (result.Game is null && !allowDiscovery)
+            if (result.Game is null && result.Id is null && !allowDiscovery)
             {
                 silksongSetupMessage = "Choose the folder containing Hollow Knight Silksong.exe.";
                 return;
@@ -76,8 +77,8 @@ public sealed partial class DesktopTrackerViewModel
             inspectedSilksong = result.Game;
             if (result.Game is { } found)
                 await SubmitAsync(new UpdateSilksongConfigurationCommand(new(found.Directory, result.Id)), CancellationToken.None);
-            else if (SilksongGameDirectory is { } missing)
-                await SubmitAsync(new UpdateSilksongConfigurationCommand(new(missing)), CancellationToken.None);
+            else if ((directory ?? SilksongGameDirectory) is { } missing)
+                await SubmitAsync(new UpdateSilksongConfigurationCommand(new(missing, result.Id)), CancellationToken.None);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
         { silksongSetupMessage = "The Silksong installation could not be inspected."; }

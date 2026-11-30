@@ -24,10 +24,11 @@ same slot uses its existing tracked total rather than rewinding it to the
 save's restore point. If a marked save's record is missing or an older
 unmarked copy cannot be identified, tracking is unavailable. Restore the
 matching local records from backup; do not overwrite them with a new zero.
-Save normally after first opening a tracked run. An interruption before
-the first native save persists its ID may leave a total that cannot be
-matched to the unmarked save. After an unexpected game exit, reopen the
-tracked save to show its verified total again.
+Save normally after first opening a tracked run. Until a native save
+persists the run ID, closing the game can leave a total that cannot be
+matched to the unmarked save. The offline total confirms the tracker
+record was written, not that the game saved. After an unexpected game
+exit, reopen the tracked save to show its verified total again.
 
 Uninstalling removes only the SoulsTracker plugin and retains all totals
 and manual additions. Reinstall in the same game directory under the same

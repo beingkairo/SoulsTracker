@@ -1,12 +1,34 @@
 using System.IO;
 using Soulstracker.DeathTracking;
 using Soulstracker.Silksong;
+using SoulsTracker.Infrastructure;
 
 namespace SoulsTracker.Infrastructure.Tests;
 
 public sealed class SilksongRunTrackingTests : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public void FailedNativeLoadDoesNotPublishPreviousRunOnOrderlyQuit()
+    {
+        Guid installation = Guid.NewGuid();
+        Guid run = Guid.NewGuid();
+        var store = new RecordStore(Path.Combine(root, installation.ToString("D")), DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, installation);
+        var reader = new SilksongRecordReader(root, () => false, (_, _, _) => false, () => DateTimeOffset.UtcNow);
+        long started = DateTime.UtcNow.Ticks;
+        tracking.Open(run, 1, true);
+        tracking.AcceptedDeath();
+        tracking.Close(retainForShutdown: true);
+        tracking.PublishShutdown(42, started);
+        Assert.Equal(run, reader.Read(root, installation).Record?.Run);
+
+        tracking.BeginSelection(); // No successful-load callback follows this attempt.
+        tracking.PublishShutdown(42, started);
+        Assert.Null(reader.Read(root, installation).Record);
+        Assert.Equal(1, store.Load(run)?.Total);
+    }
 
     [Fact]
     public void LoadWithoutKnownIdentityCannotReplaceAnExistingBinding()

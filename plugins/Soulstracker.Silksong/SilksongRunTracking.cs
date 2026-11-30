@@ -8,6 +8,7 @@ namespace Soulstracker.Silksong;
 internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
 {
     private readonly DeathSession session = new(store, installation);
+    private DeathRecord? lastClosedRecord;
 
     internal bool Available => session.Available;
     internal DeathRecord? PublishedRecord => session.PublishedRecord;
@@ -17,6 +18,7 @@ internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
 
     internal void Open(int slot, Func<(Guid Run, bool Enroll)> identify)
     {
+        BeginSelection();
         session.Close();
         store.InvalidateSilksongActiveRecord();
         (Guid run, bool enroll) = identify();
@@ -53,5 +55,23 @@ internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
     }
 
     internal void Flush() => session.Flush();
-    internal void Close() => session.Close();
+
+    internal void BeginSelection() => lastClosedRecord = null;
+
+    internal void Close(bool retainForShutdown = false)
+    {
+        try
+        {
+            if (retainForShutdown)
+            {
+                lastClosedRecord = null;
+                session.Flush();
+                lastClosedRecord = session.PublishedRecord;
+            }
+        }
+        finally { session.Close(); }
+    }
+
+    internal void PublishShutdown(int pid, long started) =>
+        store.WriteSilksongStatus(installation, pid, started, lastClosedRecord, closed: true);
 }

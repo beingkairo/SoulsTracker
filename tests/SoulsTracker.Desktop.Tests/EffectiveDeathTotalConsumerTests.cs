@@ -43,8 +43,10 @@ public sealed class EffectiveDeathTotalConsumerTests
         finally { File.Delete(path); }
     }
 
-    [Fact]
-    public async Task SilksongRefreshAllowsRemovingOwnedPluginWhenLoaderIsDisabled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SilksongRefreshAllowsRemovingOwnedPluginWhenSetupIsUnavailable(bool inspectionFails)
     {
         string directory = Path.GetFullPath("silksong");
         Guid installation = Guid.NewGuid();
@@ -55,8 +57,8 @@ public sealed class EffectiveDeathTotalConsumerTests
         var tracker = new DesktopTrackerViewModel(coordinator);
         await tracker.InitializeAsync();
 
-        await tracker.ChooseSilksongDirectoryAsync(directory,
-            path => new SilksongInstallation(path, "1.0.30000", Supported: true, HasSupportedLoader: false),
+        await tracker.DiscoverSilksongAsync(
+            path => inspectionFails ? null : new SilksongInstallation(path, "1.0.30000", Supported: true, HasSupportedLoader: false),
             path => path == directory ? installation : null);
 
         Assert.True(tracker.CanRemoveSilksong);

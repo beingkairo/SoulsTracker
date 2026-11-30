@@ -34,7 +34,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
     private Guid run;
     private int slot;
     private PlayerData? newRunPlayer;
-    private DeathRecord? lastClosedRecord;
+
     private int pid;
     private long started;
     private DateTime nextHeartbeat;
@@ -79,9 +79,10 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             instance = this;
             patches = new Harmony(PluginId);
             Patch(typeof(HeroController), "Die", [typeof(bool), typeof(bool)], postfix: nameof(Observe));
+            Patch(typeof(GameManager), "LoadGame", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(string), typeof(int)], prefix: nameof(BeginNativeLoad), finalizer: nameof(EndNativeLoad));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], postfix: nameof(Loaded));
-            Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], postfix: nameof(NewGame));
+            Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], prefix: nameof(StartingSelection), postfix: nameof(NewGame));
             Patch(typeof(GameManager), "GetSaveGameData", [typeof(int)], postfix: nameof(PrepareSaveData));
             Patch(typeof(GameManager), "PreparePlayerDataForSave", [typeof(int)], postfix: nameof(PrepareGameSave));
             SceneManager.activeSceneChanged += SceneChanged;
@@ -126,11 +127,14 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private static void BeginNativeLoad(string __0, int __1, out (string Json, int Slot)? __state)
     {
+        StartingSelection();
         __state = nativeLoad;
         nativeLoad = (__0, __1);
     }
 
     private static void EndNativeLoad((string Json, int Slot)? __state) => nativeLoad = __state;
+
+    private static void StartingSelection() => instance?.Guard(() => instance?.CloseForSelection());
 
     private static void Loaded(SaveGameData __0, int __1) => instance?.Guard(() =>
         instance?.Open(__0.sceneData, __1, false, nativeLoad is { } load && load.Slot == __1 ? load.Json : null));
@@ -143,8 +147,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private void Open(SceneData data, int selectedSlot, bool startingNew, string? nativeJson = null)
     {
-        try { Close(); }
-        finally { lastClosedRecord = null; }
+        CloseForSelection();
         if (selectedSlot is < 1 or > 4) return;
         Guid id = Guid.Empty;
         bool needsMarker = false;
@@ -201,17 +204,16 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
         bool hadRun = slot != 0;
         slot = 0;
         newRunPlayer = null;
-        if (hadRun) lastClosedRecord = null;
-        try
-        {
-            Publish();
-            if (hadRun)
-            {
-                tracking.Flush();
-                lastClosedRecord = tracking.PublishedRecord;
-            }
-        }
-        finally { tracking.Close(); }
+        if (hadRun) tracking.BeginSelection();
+        bool published = false;
+        try { Publish(); published = true; }
+        finally { tracking.Close(retainForShutdown: hadRun && published); }
+    }
+
+    private void CloseForSelection()
+    {
+        try { Close(); }
+        finally { tracking.BeginSelection(); }
     }
 
     private void Publish() => store.WriteSilksongStatus(installation, pid, started, slot != 0 ? tracking.PublishedRecord : null);
@@ -244,7 +246,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             Guard(() =>
             {
                 Close();
-                store.WriteSilksongStatus(installation, pid, started, lastClosedRecord, closed: true);
+                tracking.PublishShutdown(pid, started);
             });
         }
         lease?.Dispose();
