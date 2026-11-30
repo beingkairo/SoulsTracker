@@ -41,6 +41,8 @@ public sealed class UpdateLayoutTests
             await Idle();
             var summary = (FrameworkElement)window.FindName("UpdateVersionSummary");
             var status = (TextBlock)window.FindName("UpdateCheckStatusTextBlock");
+            var scroll = (ScrollViewer)window.FindName("SettingsContentScrollViewer");
+            var viewport = (ScrollContentPresenter)scroll.Template.FindName("PART_ScrollContentPresenter", scroll);
             var check = (Button)window.FindName("CheckForUpdatesButton");
             Assert.Null(window.FindName("RetryUpdateCheckButton"));
             var feedback = (TextBlock)window.FindName("UpdatePreferenceStatusTextBlock");
@@ -76,6 +78,7 @@ public sealed class UpdateLayoutTests
             await shown.Task.WaitAsync(TimeSpan.FromSeconds(2));
             await Idle();
             Assert.Equal("Checking for updates…", status.Text);
+            AssertStatusInViewport(status, viewport);
             AppearanceGeometryTests.Capture(window, $"updates-{width}-{height}-checking");
             Assert.True(summary.IsVisible);
             Assert.Equal(actionY, check.TranslatePoint(new Point(), window).Y);
@@ -88,6 +91,7 @@ public sealed class UpdateLayoutTests
             await Idle();
             Assert.True(summary.IsVisible);
             Assert.Contains("could not be verified", status.Text);
+            AssertStatusInViewport(status, viewport);
             Assert.True(release.IsVisible);
             Assert.Equal(actionY, check.TranslatePoint(new Point(), window).Y);
             Assert.Equal(toggleY, toggle.TranslatePoint(new Point(), window).Y);
@@ -260,6 +264,14 @@ public sealed class UpdateLayoutTests
     {
         public Uri? Opened { get; private set; }
         public bool TryOpen(Uri releasePage) { Opened = releasePage; return succeeds; }
+    }
+
+    private static void AssertStatusInViewport(TextBlock status, FrameworkElement viewport)
+    {
+        var bounds = status.TransformToAncestor(viewport).TransformBounds(new Rect(status.RenderSize));
+        Assert.True(status.IsVisible && bounds.Height > 0);
+        Assert.InRange(bounds.Top, -0.5, viewport.ActualHeight);
+        Assert.InRange(bounds.Bottom, 0, viewport.ActualHeight + 0.5);
     }
 
     private static async Task Idle() => await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
