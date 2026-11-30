@@ -833,15 +833,26 @@
 
                                 <Button x:Name="OpenUpdateReleasePageButton" Margin="8,0,0,0" Content="Open release page" Click="OpenUpdateReleasePage_Click" IsEnabled="{Binding CanOpenAvailableUpdateReleasePage}" Visibility="{Binding CanOpenAvailableUpdateReleasePage, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Open available update release page" />
                             </WrapPanel>
-                            <TextBlock x:Name="UpdatePageActionErrorTextBlock" Text="{Binding UpdatePageActionError}" Foreground="{StaticResource DangerBrush}" AutomationProperties.Name="Open release page error" AutomationProperties.LiveSetting="Polite">
+                            <CheckBox x:Name="CheckForUpdatesOnStartupCheckBox" Content="Check for updates on startup" IsChecked="{Binding CheckForUpdatesOnStartup, Mode=OneWay}" IsEnabled="{Binding CanChangeUpdatePreference}" Click="CheckForUpdatesOnStartup_Click" AutomationProperties.Name="Check for updates on startup" />
+                            <CheckBox x:Name="MinimizeToTrayOnCloseCheckBox" Content="Minimize to tray on close" IsChecked="{Binding MinimizeToTrayOnClose, Mode=OneWay}" IsEnabled="{Binding CanChangeTrayClosePreference}" Click="MinimizeToTrayOnClose_Click" AutomationProperties.Name="Minimize to tray on close" />
+                            <TextBlock Text="{Binding TrayClosePreferenceStatus}" AutomationProperties.Name="Close setting status" AutomationProperties.LiveSetting="Polite">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                        <Setter Property="Margin" Value="0,6,0,0" />
                                         <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <StackPanel x:Name="UpdateVersionSummary" Margin="0,2,0,6" AutomationProperties.Name="Update check result" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock x:Name="UpdatePreferenceStatusTextBlock" Text="{Binding UpdatePreferenceStatus}" AutomationProperties.Name="Startup update setting status" AutomationProperties.LiveSetting="Polite">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <!-- Update feedback grows below the preferences so a new result cannot move either toggle. -->
+                            <StackPanel x:Name="UpdateVersionSummary" Margin="0,6,0,0" AutomationProperties.Name="Update check result" AutomationProperties.LiveSetting="Polite">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -873,22 +884,11 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                             </StackPanel>
-                            <CheckBox x:Name="CheckForUpdatesOnStartupCheckBox" Content="Check for updates on startup" IsChecked="{Binding CheckForUpdatesOnStartup, Mode=OneWay}" IsEnabled="{Binding CanChangeUpdatePreference}" Click="CheckForUpdatesOnStartup_Click" AutomationProperties.Name="Check for updates on startup" />
-
-                            <CheckBox x:Name="MinimizeToTrayOnCloseCheckBox" Content="Minimize to tray on close" IsChecked="{Binding MinimizeToTrayOnClose, Mode=OneWay}" IsEnabled="{Binding CanChangeTrayClosePreference}" Click="MinimizeToTrayOnClose_Click" AutomationProperties.Name="Minimize to tray on close" />
-                            <TextBlock Text="{Binding TrayClosePreferenceStatus}" AutomationProperties.Name="Close setting status" AutomationProperties.LiveSetting="Polite">
+                            <TextBlock x:Name="UpdatePageActionErrorTextBlock" Text="{Binding UpdatePageActionError}" Foreground="{StaticResource DangerBrush}" AutomationProperties.Name="Open release page error" AutomationProperties.LiveSetting="Polite">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                        <Setter Property="Margin" Value="0,6,0,0" />
                                         <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <TextBlock x:Name="UpdatePreferenceStatusTextBlock" Text="{Binding UpdatePreferenceStatus}" AutomationProperties.Name="Startup update setting status" AutomationProperties.LiveSetting="Polite">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                        <Style.Triggers>
-                                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
-                                        </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
