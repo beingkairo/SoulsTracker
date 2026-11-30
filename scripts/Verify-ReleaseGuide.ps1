@@ -83,11 +83,11 @@ $expectedChanges = if ($version -eq '2.2.0') {
     ) -join "`n"
 } elseif ($version -eq '2.3.0') {
     @(
-        '- Added death tracking for Hollow Knight: Silksong on Windows Steam version 1.0.30000 (build 22479045), with automatic Steam discovery and guided setup.'
-        '- Install BepInExPack for Silksong 1.0.3 separately, then use SoulsTracker to install the tracking plugin. See the [Silksong setup and recovery guide](https://github.com/beingkairo/SoulsTracker/blob/v2.3.0/docs/SILKSONG.md).'
-        '- Silksong deaths are recorded per tracked save, even when SoulsTracker is closed. Deaths before setup are not imported.'
-        '- Improved the Tracker, Overlay, and Settings layouts, including access to update results in compact windows.'
-        '- Fixed stale text exports when switching to a game with no available count.'
+        '- Added death tracking for Hollow Knight: Silksong.'
+        '- Use SoulsTracker to install the tracking plugin.'
+        '- Silksong deaths are recorded per tracked save.'
+        '- Improved Tracker, Overlay, and Settings layouts and access to update results in compact windows.'
+        '- Fixed stale text exports.'
     ) -join "`n"
 } elseif ($version -eq '2.1.2') {
     @(
