@@ -13,13 +13,15 @@ public sealed record EffectiveDeathTotalResult
     {
         ArgumentNullException.ThrowIfNull(state);
         string source = SourceIdentityFor(state);
-        if (state.SelectedGameId == GameId.HollowKnight)
+        if (state.SelectedGameId == GameId.HollowKnight || state.SelectedGameId == GameId.Silksong)
         {
             if (plugin is null) return Unavailable(state.SelectedGameId, source);
-            if (plugin.SourceIdentity != source || state.HollowKnight.InstallationId is null ||
+            bool silksong = state.SelectedGameId == GameId.Silksong;
+            Guid? installation = silksong ? state.Silksong.InstallationId : state.HollowKnight.InstallationId;
+            if (plugin.SourceIdentity != source || installation is null || installation == Guid.Empty ||
                 plugin.RunId == Guid.Empty || plugin.Slot is < 1 or > 4 || plugin.Total < 0 || plugin.Revision < 1)
                 return new() { SourceIdentity = source, Status = EffectiveDeathTotalStatus.SourceMismatch };
-            long added = state.HollowKnight.DeathAdjustments.Get(state.HollowKnight.InstallationId.Value, plugin.RunId);
+            long added = (silksong ? state.Silksong.DeathAdjustments : state.HollowKnight.DeathAdjustments).Get(installation.Value, plugin.RunId);
             if (plugin.Total > long.MaxValue - added) return new() { SourceIdentity = source, Status = EffectiveDeathTotalStatus.Unreadable };
             return new()
             {
@@ -60,10 +62,15 @@ public sealed record EffectiveDeathTotalResult
                     ? $"{state.SelectedGameId.Value}:{state.LiesOfPSave.LocalPath}"
                     : state.SelectedGameId == GameId.HollowKnight
                         ? HollowKnightSourceIdentityFor(state.HollowKnight)
-                        : state.SelectedGameId.Value;
+                        : state.SelectedGameId == GameId.Silksong
+                            ? SilksongSourceIdentityFor(state.Silksong)
+                            : state.SelectedGameId.Value;
 
     public static string HollowKnightSourceIdentityFor(HollowKnightConfiguration configuration) =>
         $"{GameId.HollowKnight.Value}:{configuration.GameDirectory}:{configuration.InstallationId}";
+
+    public static string SilksongSourceIdentityFor(SilksongConfiguration configuration) =>
+        $"{GameId.Silksong.Value}:{configuration.GameDirectory}:{configuration.InstallationId}";
 
     public static EffectiveDeathTotalResult Unavailable(GameId gameId, string? sourceIdentity = null) => new()
     {

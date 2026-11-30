@@ -11,6 +11,8 @@ public sealed record UpdateHollowKnightConfigurationCommand(HollowKnightConfigur
 
 /// <summary>Adjusts local added deaths for an explicitly identified Hollow Knight save.</summary>
 public sealed record AdjustHollowKnightDeathsCommand(Guid Installation, Guid Run, bool Increment) : ITrackerCommand;
+public sealed record UpdateSilksongConfigurationCommand(SilksongConfiguration Configuration) : ITrackerCommand;
+public sealed record AdjustSilksongDeathsCommand(Guid Installation, Guid Run, bool Increment) : ITrackerCommand;
 
 /// <summary>Sets the opt-in update check for future desktop launches.</summary>
 public sealed record SetCheckForUpdatesOnStartupCommand(bool Enabled) : ITrackerCommand;
@@ -89,4 +91,6 @@ public enum TrackerCommandType
     SetCheckForUpdatesOnStartup,
     UpdateHollowKnightConfiguration,
     AdjustHollowKnightDeaths,
+    UpdateSilksongConfiguration,
+    AdjustSilksongDeaths,
 }

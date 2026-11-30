@@ -30,6 +30,7 @@ public partial class MainWindow : Window
             if (ReferenceEquals(choice, viewModel.SelectedGame))
             {
                 await viewModel.DiscoverHollowKnightAsync();
+                await viewModel.DiscoverSilksongAsync();
                 return;
             }
 
@@ -37,6 +38,7 @@ public partial class MainWindow : Window
             {
                 await SelectGameOnWindowDispatcherAsync(viewModel, choice);
                 await viewModel.DiscoverHollowKnightAsync();
+                await viewModel.DiscoverSilksongAsync();
             }
             else
             {

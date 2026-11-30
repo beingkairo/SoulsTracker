@@ -16,6 +16,7 @@ public partial class App
     private BlackMythWukongSaveDeathReader? blackMythWukongSaveReader;
     private LiesOfPSaveDeathReader? liesOfPSaveReader;
     private HollowKnightRecordReader? hollowKnightReader;
+    private SilksongRecordReader? silksongReader;
     private CancellationTokenSource? runtimeReaderCancellation;
     private Task? runtimeReaderPollingTask;
     private readonly RuntimePublicationSession runtimePublication = new();
@@ -37,6 +38,7 @@ public partial class App
                         currentState.SelectedGameId == GameId.BlackMythWukong && runtimePublication.RequiresFreshSaveRead);
                     liesOfPSaveReader?.Configure(currentState.LiesOfPSave);
                     hollowKnightReader?.Configure(currentState.HollowKnight);
+                    silksongReader?.Configure(currentState.Silksong);
                     return (Ticket: ticket, currentState.SelectedGameId,
                         Ready: !viewModel.IsSaveReaderSourcePending, ResolutionVersion: viewModel.SaveReaderResolutionVersion,
                         SourceIdentity: EffectiveDeathTotalResult.SourceIdentityFor(currentState));

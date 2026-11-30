@@ -32,6 +32,7 @@ public sealed record GameId
     public static GameId LiesOfP { get; } = new("lies_of_p");
 
     public static GameId HollowKnight { get; } = new("hollow_knight");
+    public static GameId Silksong { get; } = new("silksong");
 
     private static readonly ReadOnlyCollection<GameId> AllGameIds = Array.AsReadOnly(
     [
@@ -45,6 +46,7 @@ public sealed record GameId
         BlackMythWukong,
         LiesOfP,
         HollowKnight,
+        Silksong,
     ]);
 
     private static readonly ReadOnlyDictionary<string, GameId> KnownGameIds =
@@ -60,6 +62,7 @@ public sealed record GameId
             [BlackMythWukong.Value] = BlackMythWukong,
             [LiesOfP.Value] = LiesOfP,
             [HollowKnight.Value] = HollowKnight,
+            [Silksong.Value] = Silksong,
         });
 
     /// <summary>

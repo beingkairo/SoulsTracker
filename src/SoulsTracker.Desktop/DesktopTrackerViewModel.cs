@@ -190,6 +190,7 @@ public sealed partial class DesktopTrackerViewModel : INotifyPropertyChanged, IA
                 OnPropertyChanged(nameof(CanSelectEldenRingProfile));
                 NotifyTextExportControlAvailability();
                 NotifyHollowKnight();
+                NotifySilksong();
             }
         }
     }
@@ -408,6 +409,7 @@ public sealed partial class DesktopTrackerViewModel : INotifyPropertyChanged, IA
         OnPropertyChanged(nameof(IsBlackMythWukongSelected));
         OnPropertyChanged(nameof(IsLiesOfPSelected));
         NotifyHollowKnight();
+        NotifySilksong();
         OnPropertyChanged(nameof(CanSelectEldenRingProfile));
         OnPropertyChanged(nameof(EldenRingCharacterStatus));
         OnPropertyChanged(nameof(IsManualGameSelected));

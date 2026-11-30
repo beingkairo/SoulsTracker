@@ -199,6 +199,7 @@ public partial class MainWindow : Window
             var game when game == GameId.BlackMythWukong => vm?.BlackMythWukongDirectoryPath,
             var game when game == GameId.LiesOfP => vm?.LiesOfPDirectoryPath,
             var game when game == GameId.HollowKnight => vm?.HollowKnightGameDirectory,
+            var game when game == GameId.Silksong => vm?.SilksongGameDirectory,
             _ => null
         });
 
@@ -218,6 +219,7 @@ public partial class MainWindow : Window
             or nameof(DesktopTrackerViewModel.EldenRingDirectoryPath)
             or nameof(DesktopTrackerViewModel.BlackMythWukongDirectoryPath)
             or nameof(DesktopTrackerViewModel.HollowKnightGameDirectory)
+            or nameof(DesktopTrackerViewModel.SilksongGameDirectory)
             or nameof(DesktopTrackerViewModel.LiesOfPDirectoryPath)) || sender is not DesktopTrackerViewModel vm) return;
 
         // Capture each transition before dispatch so returning to an earlier

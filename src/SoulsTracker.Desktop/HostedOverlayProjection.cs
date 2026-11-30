@@ -37,7 +37,8 @@ internal sealed class HostedOverlayProjection
         OverlaySnapshot snapshot = OverlaySnapshotFactory.Create(state, observation, 0, plugin);
         if (fresh && snapshot.TotalDeaths.Source is TotalDeathsDisplaySource.GameLifetimeReader or TotalDeathsDisplaySource.PersistentPlugin)
             mayPublishUnavailable = true;
-        bool includeDeath = mayPublishUnavailable || state.SelectedGameId == GameId.DemonsSouls || state.SelectedGameId == GameId.HollowKnight;
+        bool includeDeath = mayPublishUnavailable || state.SelectedGameId == GameId.DemonsSouls ||
+            GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin;
         HostedDeath? death = includeDeath ? new()
         {
             Revision = "0",

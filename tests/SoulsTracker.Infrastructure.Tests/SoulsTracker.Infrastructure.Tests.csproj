@@ -24,6 +24,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SoulsTracker.Infrastructure\SoulsTracker.Infrastructure.csproj" />
     <ProjectReference Include="../../plugins/Soulstracker.DeathTracker/Soulstracker.DeathTracker.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <Compile Include="../../plugins/Soulstracker.Silksong/DeathObservation.cs" Link="Silksong/DeathObservation.cs" />
+    <Compile Include="../../plugins/Soulstracker.Silksong/SaveRunIdentity.cs" Link="Silksong/SaveRunIdentity.cs" />
+    <Compile Include="../../plugins/Soulstracker.Silksong/SilksongRunTracking.cs" Link="Silksong/SilksongRunTracking.cs" />
   </ItemGroup>
 
 </Project>

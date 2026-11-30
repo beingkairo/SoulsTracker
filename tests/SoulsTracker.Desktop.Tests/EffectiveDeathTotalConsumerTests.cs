@@ -8,6 +8,41 @@ namespace SoulsTracker.Desktop.Tests;
 
 public sealed class EffectiveDeathTotalConsumerTests
 {
+    [Fact]
+    public async Task SilksongTotalAndHotkeyAdjustmentAgreeAcrossConsumers()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"souls-tracker-{Guid.NewGuid():N}.txt");
+        Guid installation = Guid.NewGuid();
+        Guid run = Guid.NewGuid();
+        var state = new PersistentTrackerState(1, GameId.Silksong, OverlayConfiguration.Default,
+            textExports: new TextExportConfiguration(path, true), silksong: new SilksongConfiguration("silksong", installation));
+        try
+        {
+            var repository = new MemoryRepository(state);
+            await using var coordinator = new SerializedTrackerCoordinator(repository, new NullPublisher());
+            var tracker = new DesktopTrackerViewModel(coordinator);
+            await tracker.InitializeAsync();
+            var plugin = new PersistentPluginObservation(EffectiveDeathTotalResult.SourceIdentityFor(state), run, 1, 2, 3, DateTimeOffset.UtcNow);
+            var read = RuntimeGameReadResult.FromSilksong(plugin, "Tracking active");
+            tracker.ApplyRuntimeReaderResult(read);
+            Assert.Equal("2", tracker.TotalDeathsText);
+            await tracker.IncrementGlobalTrackedDeathsAsync();
+            Assert.Equal("3", tracker.TotalDeathsText);
+            var adjusted = repository.State;
+            var local = OverlaySnapshotFactory.Create(adjusted, null, 1, plugin);
+            Assert.Equal(3, local.TotalDeaths.Value);
+            Assert.Equal(GameId.Silksong, local.TotalDeaths.GameId);
+            Assert.Equal("3", new HostedOverlayProjection().FromAcceptedPublication(adjusted, read).Death?.Value);
+            await using (var publisher = new TextExportStatePublisher()) publisher.PublishRuntimeObservation(adjusted, read);
+            Assert.Equal("Total Deaths: 3", await File.ReadAllTextAsync(path));
+
+            tracker.ApplyRuntimeReaderResult(RuntimeGameReadResult.FromSilksong(null, "Tracking unavailable"));
+            Assert.False(tracker.IsTotalDeathsValueNumeric);
+            Assert.False(tracker.CanIncrementSilksongDeaths);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Theory]
     [InlineData(12, EffectiveDeathTotalStatus.Synced, 12)]
     [InlineData(0, EffectiveDeathTotalStatus.Zero, 0)]

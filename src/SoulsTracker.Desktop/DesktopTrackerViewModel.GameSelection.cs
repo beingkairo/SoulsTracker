@@ -33,14 +33,15 @@ public sealed partial class DesktopTrackerViewModel
     public bool IsLiesOfPSelected => state?.SelectedGameId == GameId.LiesOfP;
     public bool IsManualGameSelected => state?.SelectedGameId is GameId id && IsManualGame(id);
     /// <summary>True when the shared global hotkey configuration applies to the current game view.</summary>
-    public bool IsGlobalHotkeyConfigurationAvailable => IsManualGameSelected || IsEldenRingSelected;
+    public bool IsGlobalHotkeyConfigurationAvailable => IsManualGameSelected || IsEldenRingSelected || IsSilksongSelected;
     public string GlobalHotkeyUsageDescription => IsManualGameSelected
         ? "Use these global hotkeys to adjust the active manual death total."
+        : IsSilksongSelected ? "Use these global hotkeys to adjust missed deaths for the active Silksong save."
         : IsEldenRingMissedDeathAdjustmentAvailable
             ? "Use these global hotkeys to add or remove missed deaths for the selected character."
             : IsEldenRingSelected
                 ? "Choose a local save and character before global hotkeys can adjust missed deaths."
-                : "Global hotkey adjustments are not available for this game. Select Demon's Souls or Elden Ring to configure them.";
+                : "Global hotkey adjustments are not available for this game.";
 
     public async Task SelectGameAsync(GameChoice? choice, CancellationToken cancellationToken = default)
     {

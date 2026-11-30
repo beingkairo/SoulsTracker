@@ -1,0 +1,88 @@
+using System.IO;
+using Soulstracker.DeathTracking;
+using Soulstracker.Silksong;
+
+namespace SoulsTracker.Infrastructure.Tests;
+
+public sealed class SilksongRunTrackingTests : IDisposable
+{
+    private readonly string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public void LoadWithoutKnownIdentityCannotReplaceAnExistingBinding()
+    {
+        Guid installation = Guid.NewGuid();
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, installation);
+        Guid original = Guid.NewGuid();
+        tracking.Open(original, 1, true);
+        tracking.AcceptedDeath();
+
+        Assert.Throws<IOException>(() => tracking.Open(Guid.NewGuid(), 1, false));
+        Assert.False(tracking.Available);
+        Assert.Null(DeathRecord.Decode(File.ReadAllText(Path.Combine(root, "active.record")), DeathRecordGame.Silksong));
+        Assert.Equal(1, store.Load(original)?.Total);
+        tracking.AcceptedDeath();
+        tracking.Open(original, 1, false);
+        Assert.True(tracking.Available);
+        Assert.Equal(1, store.Load(original)?.Total);
+    }
+
+    [Fact]
+    public void MarkedSaveWithMissingHistoryCannotSilentlyStartAtZero()
+    {
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, Guid.NewGuid());
+        Guid imported = Guid.NewGuid();
+
+        Assert.Throws<IOException>(() => tracking.Open(imported, 1, false));
+        Assert.False(tracking.Available);
+        Assert.Null(store.Load(imported));
+    }
+
+    [Fact]
+    public void PendingEnrollmentRecoversOnlyTheSameUnmarkedSaveAfterRestart()
+    {
+        Guid installation = Guid.NewGuid();
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var first = new SilksongRunTracking(store, installation);
+        first.Open(1, () => first.Resolve(null, 1, false, new string('A', 64)));
+        Guid run = first.PublishedRecord!.Run;
+        first.AcceptedDeath();
+
+        var restarted = new SilksongRunTracking(store, installation);
+        Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('B', 64))));
+        restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('A', 64)));
+        Assert.Equal(run, restarted.PublishedRecord?.Run);
+        Assert.Equal(1, restarted.PublishedRecord?.Total);
+
+        restarted.ConfirmEnrollment(1, run);
+        Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('A', 64))));
+        restarted.Open(1, () => restarted.Resolve(run, 1, false, null));
+        Assert.Equal(1, restarted.PublishedRecord?.Total);
+    }
+
+    [Fact]
+    public void NewGameMayReplaceBindingAndRestoringMarkedOriginalKeepsItsTotal()
+    {
+        Guid installation = Guid.NewGuid();
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, installation);
+        Guid original = Guid.NewGuid();
+        Guid replacement = Guid.NewGuid();
+        tracking.Open(original, 1, true);
+        tracking.AcceptedDeath();
+        tracking.Open(replacement, 1, true);
+        tracking.AcceptedDeath();
+        tracking.AcceptedDeath();
+        tracking.Close();
+        tracking.Open(original, 1, false);
+        Assert.Equal(1, store.Load(original)?.Total);
+        Assert.Equal(2, store.Load(replacement)?.Total);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+    }
+}

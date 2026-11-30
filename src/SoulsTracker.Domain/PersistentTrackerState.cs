@@ -49,7 +49,8 @@ public sealed class PersistentTrackerState
         EldenRingMissedDeathAdjustments? eldenRingMissedDeathAdjustments = null,
         LiesOfPSaveConfiguration? liesOfPSave = null,
         bool checkForUpdatesOnStartup = false,
-        HollowKnightConfiguration? hollowKnight = null)
+        HollowKnightConfiguration? hollowKnight = null,
+        SilksongConfiguration? silksong = null)
     {
         if (schemaVersion != CurrentSchemaVersion)
         {
@@ -65,6 +66,7 @@ public sealed class PersistentTrackerState
 
         SchemaVersion = schemaVersion;
         HollowKnight = hollowKnight ?? HollowKnightConfiguration.Default;
+        Silksong = silksong ?? SilksongConfiguration.Default;
         CheckForUpdatesOnStartup = checkForUpdatesOnStartup;
         SelectedGameId = selectedGameId;
 
@@ -93,6 +95,7 @@ public sealed class PersistentTrackerState
     public bool CheckForUpdatesOnStartup { get; }
 
     public HollowKnightConfiguration HollowKnight { get; }
+    public SilksongConfiguration Silksong { get; }
 
     /// <summary>
     /// Gets the selected canonical game. Legacy absent values normalize to Demon Souls.

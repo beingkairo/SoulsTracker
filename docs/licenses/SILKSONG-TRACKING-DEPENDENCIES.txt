@@ -1,0 +1,17 @@
+SoulsTracker Silksong tracking dependencies
+
+SoulsTracker includes only its own Soulstracker.Silksong.dll. It does not
+redistribute BepInEx, HarmonyX, Unity Doorstop, or game or Unity assemblies.
+
+Install BepInExPack for Silksong 1.0.3 separately from its publisher:
+https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/BepInExPack_Silksong/
+
+The supported pack uses BepInEx 5.4.23.4 (MIT), HarmonyX (MIT), and
+Unity Doorstop 4.4.1 (LGPL-2.1). Consult their upstream notices:
+https://github.com/BepInEx/BepInEx/blob/v5.4.23.4/LICENSE
+https://github.com/BepInEx/HarmonyX/blob/master/LICENSE
+https://github.com/NeighTools/UnityDoorstop/blob/v4.4.1/LICENSE
+
+Build-only references: Silksong.GameLibs 1.2.0-silksong1.0.30000 and
+UnityEngine.Modules 6000.0.50. No third-party reference files are installed
+with SoulsTracker or included in its plugin payload.

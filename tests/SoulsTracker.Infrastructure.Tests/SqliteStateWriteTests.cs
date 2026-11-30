@@ -10,6 +10,26 @@ public sealed class SqliteStateWriteTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), $"souls-state-write-{Guid.NewGuid():N}");
 
     [Fact]
+    public async Task SilksongSettingsAndAdjustmentsSurviveSwitchingGamesAndReopening()
+    {
+        Guid installation = Guid.NewGuid();
+        Guid run = Guid.NewGuid();
+        var original = new PersistentTrackerState(1, GameId.Silksong, OverlayConfiguration.Default,
+            hollowKnight: new HollowKnightConfiguration("hollow-knight", installation),
+            silksong: new SilksongConfiguration("silksong", installation));
+        var adjusted = TrackerStateTransitionService.Apply(original, new AdjustSilksongDeathsCommand(installation, run, true)).State;
+        var switched = TrackerStateTransitionService.Apply(adjusted, new SelectGameCommand(GameId.HollowKnight)).State;
+        await using (var repository = new SqliteTrackerStateRepository(root, "test.db")) await repository.SaveAsync(switched);
+        await using var reopened = new SqliteTrackerStateRepository(root, "test.db");
+        var loaded = (await reopened.LoadAsync()).State!;
+        Assert.Equal(GameId.HollowKnight, loaded.SelectedGameId);
+        Assert.Equal("silksong", loaded.Silksong.GameDirectory);
+        Assert.Equal(installation, loaded.Silksong.InstallationId);
+        Assert.Equal(1, loaded.Silksong.DeathAdjustments.Get(installation, run));
+        Assert.Equal(0, loaded.HollowKnight.DeathAdjustments.Get(installation, run));
+    }
+
+    [Fact]
     public async Task InterruptedSavePropagatesAndPreservesCompleteRowBeforeSubsequentSave()
     {
         var interruption = new SaveInterruption();

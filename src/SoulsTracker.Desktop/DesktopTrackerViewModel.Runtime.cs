@@ -37,6 +37,7 @@ public sealed partial class DesktopTrackerViewModel
 
             if (isInitialDeathReadPending) return "Loading.";
             if (selectedGameId == GameId.HollowKnight) return HollowKnightReaderStatusText;
+            if (selectedGameId == GameId.Silksong) return CurrentSilksongObservation is not null ? pluginStatus ?? GameSyncedMessage : SilksongSetupStatus;
             if (selectedGameId == GameId.DemonsSouls) return "Manual";
 
             if (runtimeReaderStatus == RuntimeGameReaderStatus.PendingLowerValue)
@@ -184,6 +185,7 @@ public sealed partial class DesktopTrackerViewModel
         UpdateTotalDeathsText();
         OnPropertyChanged(nameof(EldenRingSavedDeathsText));
         NotifyHollowKnight();
+        NotifySilksong();
         OnPropertyChanged(nameof(RuntimeReaderStatusText));
     }
 

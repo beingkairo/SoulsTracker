@@ -28,7 +28,7 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
         RuntimeGameObservation? observation = RuntimeObservationFor(notification.State, Volatile.Read(ref runtimeObservation));
         if (observation is null) Volatile.Write(ref runtimeObservation, null);
         PersistentPluginObservation? plugin = Volatile.Read(ref pluginObservation);
-        if (notification.State.SelectedGameId != GameId.HollowKnight || plugin?.SourceIdentity != EffectiveDeathTotalResult.SourceIdentityFor(notification.State))
+        if (GameCatalog.GetRequired(notification.State.SelectedGameId).TrackingMode != GameTrackingMode.PersistentPlugin || plugin?.SourceIdentity != EffectiveDeathTotalResult.SourceIdentityFor(notification.State))
             Volatile.Write(ref pluginObservation, null);
         long? displayedTotal = EffectiveDeathTotalResult.Resolve(notification.State, observation, Volatile.Read(ref pluginObservation)).EffectiveDisplayedTotal;
         await QueueWrite(notification.State, displayedTotal).ConfigureAwait(false);
@@ -85,7 +85,7 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
             succeeded &= await AtomicWriteAsync(config.DeathsPath, $"Total Deaths: {total}").ConfigureAwait(false);
         }
         else if (config.DeathsEnabled && config.DeathsPath is not null &&
-            (state.SelectedGameId == GameId.BlackMythWukong || state.SelectedGameId == GameId.LiesOfP || state.SelectedGameId == GameId.HollowKnight))
+            (state.SelectedGameId == GameId.BlackMythWukong || state.SelectedGameId == GameId.LiesOfP || GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin))
         {
             succeeded &= await AtomicWriteAsync(config.DeathsPath, string.Empty).ConfigureAwait(false);
         }
