@@ -10,9 +10,9 @@ import zipfile
 import verify_hollow_knight_input as hollow_knight
 import get_hollow_knight_input as ci_input
 
-IMPLEMENTATION = "624641486ac456ab8b9eafa68a9354845c0c808f"
-SOURCE = "843ac071054588f16fddca8e79725b25678ace71"
-SOURCE_TREE = "5b0ac38f2fccc092479e78a47aa6eea152636149"
+IMPLEMENTATION = "5e7188eff350b464244bf17744215618225dc3b3"
+SOURCE = "5e7188eff350b464244bf17744215618225dc3b3"
+SOURCE_TREE = "eadce82e5fa2b8d60a3ab9ddd406f807e6eb4901"
 VERSION = "2.3.0"
 STEM = f"SoulsTrackerV{VERSION}"
 PAYLOAD_COUNT = 497
