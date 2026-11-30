@@ -36,7 +36,7 @@ internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
             return (Guid.NewGuid(), true);
         }
         if (marker is { } existing) return (existing, false);
-        if (fingerprint is null) throw new IOException("An unmarked restore has no verified Silksong save identity.");
+
         // Once a run has a record, the exact pre-enrollment save could be an older restore.
         if (HasHistory(slot)) throw new IOException("This save is missing its tracking identity. Previous records were preserved.");
         if (pending is { } enrollment)
@@ -45,7 +45,9 @@ internal sealed class SilksongRunTracking(RecordStore store, Guid installation)
             throw new IOException("This save differs from the pending Silksong enrollment. Previous records were preserved.");
         }
         Guid run = Guid.NewGuid();
-        store.WriteSilksongEnrollment(slot, run, fingerprint);
+        // The normal save menu can supply typed data without exposing the original JSON.
+        // A slot with no binding or pending enrollment can safely start a new run.
+        if (fingerprint is not null) store.WriteSilksongEnrollment(slot, run, fingerprint);
         return (run, true);
     }
 

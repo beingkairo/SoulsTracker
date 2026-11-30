@@ -80,8 +80,9 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             patches = new Harmony(PluginId);
             Patch(typeof(HeroController), "Die", [typeof(bool), typeof(bool)], postfix: nameof(Observe));
             Patch(typeof(GameManager), "LoadGame", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
+            Patch(typeof(GameManager), "LoadGameFromUI", [typeof(int), typeof(SaveGameData)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(string), typeof(int)], prefix: nameof(BeginNativeLoad), finalizer: nameof(EndNativeLoad));
-            Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], postfix: nameof(Loaded));
+            Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], prefix: nameof(StartingSelection), postfix: nameof(Loaded));
             Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], prefix: nameof(StartingSelection), postfix: nameof(NewGame));
             Patch(typeof(GameManager), "GetSaveGameData", [typeof(int)], postfix: nameof(PrepareSaveData));
             Patch(typeof(GameManager), "PreparePlayerDataForSave", [typeof(int)], postfix: nameof(PrepareGameSave));

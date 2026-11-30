@@ -63,6 +63,25 @@ public sealed class SilksongRunTrackingTests : IDisposable
     }
 
     [Fact]
+    public void PreloadedUnmarkedSaveCanEnrollOnlyInSlotWithoutHistory()
+    {
+        var store = new RecordStore(root, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, Guid.NewGuid());
+
+        tracking.Open(1, () => tracking.Resolve(null, 1, false, null));
+        Guid run = tracking.PublishedRecord!.Run;
+        Assert.NotEqual(Guid.Empty, run);
+        Assert.Equal(0, tracking.PublishedRecord?.Total);
+        tracking.AcceptedDeath();
+        tracking.Close();
+
+        Assert.Throws<IOException>(() => tracking.Open(1, () => tracking.Resolve(null, 1, false, null)));
+        Assert.Equal(1, store.Load(run)?.Total);
+        tracking.Open(1, () => tracking.Resolve(run, 1, false, null));
+        Assert.Equal(1, tracking.PublishedRecord?.Total);
+    }
+
+    [Fact]
     public void PendingEnrollmentBeforeRecordCreationRecoversOnlyTheSameUnmarkedSave()
     {
         Guid installation = Guid.NewGuid();
@@ -71,6 +90,7 @@ public sealed class SilksongRunTrackingTests : IDisposable
         (Guid run, _) = first.Resolve(null, 1, false, new string('A', 64));
 
         var restarted = new SilksongRunTracking(store, installation);
+        Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, null)));
         Assert.Throws<IOException>(() => restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('B', 64))));
         restarted.Open(1, () => restarted.Resolve(null, 1, false, new string('A', 64)));
         Assert.Equal(run, restarted.PublishedRecord?.Run);
