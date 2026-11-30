@@ -133,7 +133,7 @@ Only the optional `src/diagnostic-index.ts` module exports
 `DiagnosticReadEntrypoint` and the authenticated aggregate method on the existing
 `ProvisioningAuthority` class export. It retains the same Worker name, namespace
 bindings and migrations. The default permanent module contains no aggregate RPC.
-This is a targeted adaptation of diagnostic candidate `342b784`, not a branch merge.
+
 
 The separate temporary gateway accepts only `GET /operator/reconcile`. It requires
 its own host, Access audience/operator and independent

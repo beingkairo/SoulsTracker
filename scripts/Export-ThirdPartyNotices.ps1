@@ -261,13 +261,15 @@ $pluginAssets = @{
     'HollowKnight/HOLLOW-KNIGHT-MODDING-API.txt' = 'docs/licenses/HOLLOW-KNIGHT-MODDING-API.txt'
     'HollowKnight/HOLLOW-KNIGHT-API-12620-NOTICES.txt' = 'docs/licenses/HOLLOW-KNIGHT-API-12620-NOTICES.txt'
     'HollowKnight/api-12620.zip' = 'plugins/Soulstracker.DeathTracker/obj/api-12620/api-12620.zip'
+    'Silksong/Soulstracker.Silksong.dll' = 'plugins/Soulstracker.Silksong/bin/Release/netstandard2.1/Soulstracker.Silksong.dll'
+    'Silksong/SILKSONG-TRACKING-DEPENDENCIES.txt' = 'docs/licenses/SILKSONG-TRACKING-DEPENDENCIES.txt'
 }
 foreach ($relative in $pluginAssets.Keys) {
     $null = $allowed.Add($relative)
     $source = Join-Path $root $pluginAssets[$relative]
     $destination = Join-Path $payload $relative
-    Assert-Distribution ((Test-Path -LiteralPath $source -PathType Leaf) -and (Test-Path -LiteralPath $destination -PathType Leaf)) 'A required Hollow Knight plugin asset is missing.'
-    Assert-Distribution ((Get-FileHash -LiteralPath $source).Hash -ceq (Get-FileHash -LiteralPath $destination).Hash) 'Hollow Knight plugin asset differs from the reviewed build or license.'
+    Assert-Distribution ((Test-Path -LiteralPath $source -PathType Leaf) -and (Test-Path -LiteralPath $destination -PathType Leaf)) "A required plugin asset is missing: $relative."
+    Assert-Distribution ((Get-FileHash -LiteralPath $source).Hash -ceq (Get-FileHash -LiteralPath $destination).Hash) "Plugin asset differs from the reviewed build or notice: $relative."
 }
 # The API package is verified independently of its container or download source.
 Add-Type -AssemblyName System.IO.Compression

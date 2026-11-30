@@ -209,13 +209,11 @@ original identity and URL. Disabling Hosted Overlay stops network activity but d
 not revoke identity or remove the last stored display. The checked-in deployment
 configuration retains its versioned lifetime ceiling. The authority also supports
 an explicitly configured window budget for new allocations, verified locally with
-synthetic settings. No Production window budget has been selected or enabled. Do not
-increase or remove the existing stop based on a guessed Cloudflare account limit. First
+synthetic settings. Before changing an allocation limit,
 reconcile aggregate active/reserved ledger counts, legacy seed count, distinct union
 and overlap, effective deployed and persisted configuration, account plan, usage,
 and resource headroom using an authorized read-only operator report. Record an
-evidence-backed creation budget and emergency stop procedure before changing the
-authority policy. Existing reads, authenticated compatible writes and exact pending
+creation budget and emergency stop procedure based on that evidence. Existing reads, authenticated compatible writes and exact pending
 replay must remain available when new creation is stopped. Deployment also requires
 an explicit checked-in/deployed/persisted config comparison; a source match to
 deployed metadata alone does not establish persisted authority equality.

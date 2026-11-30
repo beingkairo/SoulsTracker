@@ -44,11 +44,11 @@ public sealed class AppearancePreviewLayoutTests
             Assert.Equal("0", preview.Model.Value);
             Assert.Same(dock, preview.Parent);
             var slot = (FrameworkElement)window.FindName("NormalPreviewSlot");
-            Assert.Equal(180, slot.ActualHeight, 1);
+            Assert.Equal(144, slot.ActualHeight, 1);
             vm.ApplyRuntimeReaderResult(RuntimeGameReadResult.WaitingForActiveCharacter(GameId.Ds3)); await Idle();
             Assert.True(preview.Model.IsRepresentative);
             Assert.Equal("123", preview.Model.Value);
-            Assert.Equal(180, slot.ActualHeight, 1);
+            Assert.Equal(144, slot.ActualHeight, 1);
             Assert.DoesNotContain(Tree(preview).OfType<TextBlock>(), x => x.Text.Contains("sample count", StringComparison.OrdinalIgnoreCase));
             Assert.Empty(repository.Saves);
         }
@@ -80,7 +80,8 @@ public sealed class AppearancePreviewLayoutTests
             Assert.True(previewInContent.Y + preview.ActualHeight < fontInContent.Y, "Preview must precede the controls in flow.");
             Assert.True(preview.ActualWidth > content.ActualWidth - 40, "Preview must use the full panel width.");
             Assert.Equal(((FrameworkElement)window.FindName("AppearanceFields")).ActualWidth - 120, font.ActualWidth, 1);
-            Assert.Contains(Tree(window).OfType<TextBlock>(), x => x.Text == "PREVIEW");
+            Assert.Equal(144, preview.ActualHeight, 1);
+            Assert.Contains(Tree(window).OfType<TextBlock>(), x => x.Text == "Preview");
             Assert.Equal("Preview your changes before applying them to the overlay. Large designs are scaled down to fit this preview. The live overlay keeps your chosen sizes.", System.Windows.Automation.AutomationProperties.GetHelpText((Button)window.FindName("PreviewHelpButton")));
             Assert.DoesNotContain(Tree(window).OfType<TextBlock>(), x => x.Text.StartsWith("Preview your changes", StringComparison.Ordinal));
             Assert.DoesNotContain(Tree(window).OfType<TextBlock>(), x => x.Text == "Local preview. Draft edits are not published.");
@@ -121,7 +122,7 @@ public sealed class AppearancePreviewLayoutTests
             Assert.Equal(normal, bar.TransformToAncestor(window).TransformBounds(new Rect(bar.RenderSize)));
             var card = Assert.IsType<Border>(window.FindName("DockedPreviewCard"));
             Assert.True(card.IsVisible);
-            Assert.Contains(Tree(card).OfType<TextBlock>(), x => x.Text == "PREVIEW" && x.IsVisible);
+            Assert.Contains(Tree(card).OfType<TextBlock>(), x => x.Text == "Preview" && x.IsVisible);
             Assert.DoesNotContain(Tree(card).OfType<TextBlock>(), x => x.Text.StartsWith("Preview your changes", StringComparison.Ordinal));
             var bounds = card.TransformToAncestor(window).TransformBounds(new Rect(card.RenderSize));
             Assert.True(bounds.Right < normal.Left);
@@ -276,7 +277,7 @@ public sealed class AppearancePreviewLayoutTests
                 scroll.ScrollToVerticalOffset(scroll.VerticalOffset - 2); await Idle();
                 Assert.Same(normalParent, preview.Parent);
                 Assert.Equal(beforeCrossing + 2, fields.TranslatePoint(new Point(), window).Y, 1);
-                Assert.Equal(180, preview.RowDefinitions[0].ActualHeight);
+                Assert.Equal(144, preview.RowDefinitions[0].ActualHeight);
             }
             vm.TotalDeathsAppearanceDraft.Title = "Docked draft";
             vm.TotalDeathsAppearanceDraft.ShadowEnabled = true;
@@ -473,7 +474,7 @@ public sealed class AppearancePreviewLayoutTests
             scroll.ScrollToEnd(); await Idle(); AssertNativeBounds(browser, (FrameworkElement)preview.Parent, "end-docked");
             scroll.ScrollToHome(); await Idle(); AssertNativeBounds(browser, viewport, "home");
             window.Height = 760; preview.BringIntoView(); await Idle(); AssertNativeBounds(browser, viewport, "tall");
-            window.Width = 1060; window.Height = 760; preview.BringIntoView(); await Idle(); AssertNativeBounds(browser, viewport, "resize");
+            window.Width = 1060; window.Height = 760; preview.BringIntoView(); await Idle(); AssertNativeBounds(browser, viewport, "resize", requireFullWidth: true);
             ((TabItem)window.FindName("MainWorkspaceTab")).IsSelected = true; await Idle();
             Assert.False(IsWindowVisible(browser.Handle));
             ((TabItem)window.FindName("OverlayWorkspaceTab")).IsSelected = true; preview.BringIntoView(); await Idle();
@@ -500,7 +501,7 @@ public sealed class AppearancePreviewLayoutTests
         await browser.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, image);
     }
 
-    private static void AssertNativeBounds(WebView2 browser, FrameworkElement viewport, string name)
+    private static void AssertNativeBounds(WebView2 browser, FrameworkElement viewport, string name, bool requireFullWidth = false)
     {
         GetWindowRect(browser.Handle, out var bounds);
         var region = CreateRectRgn(0, 0, 0, 0);
@@ -509,6 +510,14 @@ public sealed class AppearancePreviewLayoutTests
             int kind = GetWindowRgn(browser.Handle, region); int regionKind = GetRgnBox(region, out var clip);
             var top = viewport.PointToScreen(new Point()); var bottom = viewport.PointToScreen(new Point(viewport.ActualWidth, viewport.ActualHeight));
             Record("native-" + name, new { visible = IsWindowVisible(browser.Handle), kind, regionKind, bounds = new { bounds.Left, bounds.Top, bounds.Right, bounds.Bottom }, clip = new { clip.Left, clip.Top, clip.Right, clip.Bottom }, viewport = new { top.X, top.Y, right = bottom.X, bottom = bottom.Y } });
+            if (requireFullWidth)
+            {
+                Assert.True(IsWindowVisible(browser.Handle));
+                Assert.NotEqual(1, kind);
+                double expectedWidth = browser.PointToScreen(new Point(browser.ActualWidth, 0)).X - browser.PointToScreen(new Point()).X;
+                Assert.InRange(bounds.Right - bounds.Left, expectedWidth - 2, expectedWidth + 2);
+                if (kind > 1) Assert.InRange(clip.Right - clip.Left, expectedWidth - 2, expectedWidth + 2);
+            }
             if (!IsWindowVisible(browser.Handle) || kind == 1) return;
             double left = bounds.Left + (kind > 1 ? clip.Left : 0), upper = bounds.Top + (kind > 1 ? clip.Top : 0);
             double right = kind > 1 ? bounds.Left + clip.Right : bounds.Right, lower = kind > 1 ? bounds.Top + clip.Bottom : bounds.Bottom;

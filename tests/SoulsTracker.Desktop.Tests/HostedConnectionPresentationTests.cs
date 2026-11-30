@@ -96,7 +96,14 @@ public sealed class HostedConnectionPresentationTests
     [InlineData(1060d, 760d)]
     public async Task MinimalUrlRowFitsViewportAndUsesCopyIconGeometry(double width, double height) => await OnDispatcher(async () =>
     {
-        var window = new MainWindow { Width = width, Height = height, ShowActivated = false, ShowInTaskbar = false };
+        var window = new MainWindow
+        {
+            Width = width,
+            Height = height,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            DataContext = new { HostedOverlay = new { IsEnabled = true, CanCopy = false, UrlText = string.Empty } }
+        };
         try
         {
             window.Show(); ((TabItem)window.FindName("OverlayWorkspaceTab")).IsSelected = true; await Idle(); window.UpdateLayout();
@@ -112,6 +119,12 @@ public sealed class HostedConnectionPresentationTests
             var url = Tree(window).OfType<TextBox>().Single(x => AutomationProperties.GetName(x) == "Overlay URL");
             var bounds = url.TransformToAncestor(scroll).TransformBounds(new Rect(url.RenderSize));
             Assert.True(bounds.Left >= 0 && bounds.Right <= scroll.ActualWidth + 1);
+            window.DataContext = new { HostedOverlay = new { IsEnabled = false, CanCopy = false, CanChangeEnabled = true } };
+            await Idle();
+            Assert.False(url.IsVisible);
+            Assert.False(copy.IsVisible);
+            var toggle = (CheckBox)window.FindName("HostedOverlayEnabledCheckBox");
+            Assert.True(toggle.IsVisible && toggle.IsEnabled);
         }
         finally { window.Close(); }
     });

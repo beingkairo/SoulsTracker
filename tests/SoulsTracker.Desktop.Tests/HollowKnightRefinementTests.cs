@@ -113,7 +113,7 @@ public sealed class HollowKnightRefinementTests
             vm.ApplyRuntimeReaderResult(RuntimeGameReadResult.Unavailable(GameId.HollowKnight));
             await Idle();
             Assert.Equal("Hollow Knight wasn't found automatically. Click Choose Directory to select the game folder.", status.Text);
-            Assert.Same(statusPanel, status.Parent is StackPanel stack ? stack.Parent : null);
+            Assert.True(statusPanel.IsAncestorOf(status));
 
             Assert.Null(await vm.PrepareHollowKnightInstallAsync());
             await Idle();
@@ -576,7 +576,7 @@ public sealed class HollowKnightRefinementTests
         try
         {
             window.Show(); await Idle();
-            Tree(window).OfType<Button>().Single(x => Equals(x.Content, "Install Death Tracking")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tree(window).OfType<Button>().Single(x => x.IsVisible && Equals(x.Content, "Install Death Tracking")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             string message = await confirmation.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Contains($"This will write {plan.Files.Count} files to Hollow Knight.", message);
             Assert.Contains("Other installed mods will remain.", message);

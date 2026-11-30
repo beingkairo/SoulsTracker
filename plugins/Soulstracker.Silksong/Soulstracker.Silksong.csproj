@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>None</DebugType>
+    <SilksongReferences>$(MSBuildProjectDirectory)/obj/silksong-references</SilksongReferences>
+    <SilksongManagedDirectory Condition="'$(SilksongManagedDirectory)' == ''">$(SilksongReferences)/game/ref/netstandard2.1</SilksongManagedDirectory>
+    <SilksongUnityDirectory Condition="'$(SilksongUnityDirectory)' == ''">$(SilksongReferences)/unity/lib/netstandard2.0</SilksongUnityDirectory>
+    <SilksongLoaderDirectory Condition="'$(SilksongLoaderDirectory)' == ''">$(SilksongReferences)/loader/BepInExPack/BepInEx/core</SilksongLoaderDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(SilksongLoaderDirectory)/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(SilksongLoaderDirectory)/0Harmony.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(SilksongManagedDirectory)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(SilksongUnityDirectory)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongUnityDirectory)/UnityEngine.CoreModule.dll" Private="false" />
+    <Compile Include="../Soulstracker.DeathTracker/DeathRecord.cs" Link="DeathRecord.cs" />
+    <Compile Include="../Soulstracker.DeathTracker/DeathSession.cs" Link="DeathSession.cs" />
+    <Compile Include="../Soulstracker.DeathTracker/RecordStore.cs" Link="RecordStore.cs" />
+  </ItemGroup>
+  <Target Name="PrepareSilksongBuildReferences" BeforeTargets="ResolveAssemblyReferences">
+    <MakeDir Directories="$(SilksongReferences)" />
+    <ItemGroup>
+      <SilksongArchive Include="$(SilksongReferences)/game.zip" Url="https://api.nuget.org/v3-flatcontainer/silksong.gamelibs/1.2.0-silksong1.0.30000/silksong.gamelibs.1.2.0-silksong1.0.30000.nupkg" Expected="170B9314CB9B19D03A10B1098E8D6E3A09FB64A35F8912E8A4B259D0DC738D75" />
+      <SilksongArchive Include="$(SilksongReferences)/unity.zip" Url="https://nuget.bepinex.dev/v3/package/unityengine.modules/6000.0.50/unityengine.modules.6000.0.50.nupkg" Expected="79F037E76BEBDEA933151EA351440E7A0F7A404B54D219E6F738A765A42513C9" />
+      <SilksongArchive Include="$(SilksongReferences)/loader.zip" Url="https://gcdn.thunderstore.io/live/repository/packages/silksong_modding-BepInExPack_Silksong-1.0.3.zip" Expected="A343275C6953FF12233E059D6D406FBDB9FAF795FA695F12D5E7AD5C70FB6DA7" />
+    </ItemGroup>
+    <DownloadFile Condition="!Exists('%(SilksongArchive.Identity)')" SourceUrl="%(SilksongArchive.Url)" DestinationFolder="$(SilksongReferences)" DestinationFileName="%(SilksongArchive.Filename)%(SilksongArchive.Extension)" />
+    <GetFileHash Files="@(SilksongArchive)" Algorithm="SHA256"><Output TaskParameter="Items" ItemName="VerifiedSilksongArchive" /></GetFileHash>
+    <Error Condition="'%(VerifiedSilksongArchive.FileHash)' != '%(VerifiedSilksongArchive.Expected)'" Text="Invalid Silksong build input: %(VerifiedSilksongArchive.Filename)." />
+    <Unzip SourceFiles="%(VerifiedSilksongArchive.Identity)" DestinationFolder="$(SilksongReferences)/%(VerifiedSilksongArchive.Filename)" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
+  </Target>
+</Project>

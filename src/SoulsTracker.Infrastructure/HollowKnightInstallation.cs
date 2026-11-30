@@ -35,6 +35,13 @@ public static partial class HollowKnightInstallDiscovery
 
     internal static string? DiscoverFromSteamRoots(IEnumerable<string> supplied)
     {
+        string[] candidates = SteamLibraryRoots(supplied).Select(root => Path.Combine(root, "steamapps", "common", "Hollow Knight"))
+            .Where(path => Inspect(path) is not null).ToArray();
+        return candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    internal static IReadOnlyCollection<string> SteamLibraryRoots(IEnumerable<string> supplied)
+    {
         var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static string Canonical(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         foreach (string steam in supplied.Take(16))
@@ -50,9 +57,7 @@ public static partial class HollowKnightInstallDiscovery
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        string[] candidates = roots.Select(root => Path.Combine(root, "steamapps", "common", "Hollow Knight"))
-            .Where(path => Inspect(path) is not null).Select(Canonical).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        return candidates.Length == 1 ? candidates[0] : null;
+        return roots;
     }
 
     [GeneratedRegex("\"path\"\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase)]

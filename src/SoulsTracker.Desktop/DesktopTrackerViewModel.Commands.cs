@@ -30,7 +30,7 @@ public sealed partial class DesktopTrackerViewModel
     public Task IncrementGlobalTrackedDeathsAsync(CancellationToken cancellationToken = default) =>
         IsManualGameSelected
             ? IncrementManualDeathsAsync(cancellationToken)
-            : CanAdjustEldenRingMissedDeaths
+            : IsSilksongSelected ? AdjustSilksongAsync(true, cancellationToken) : CanAdjustEldenRingMissedDeaths
                 ? IncrementEldenRingMissedDeathsAsync(cancellationToken)
                 : Task.CompletedTask;
 
@@ -38,7 +38,7 @@ public sealed partial class DesktopTrackerViewModel
     public Task DecrementGlobalTrackedDeathsAsync(CancellationToken cancellationToken = default) =>
         IsManualGameSelected
             ? DecrementManualDeathsAsync(cancellationToken)
-            : CanDecrementEldenRingMissedDeaths
+            : IsSilksongSelected ? AdjustSilksongAsync(false, cancellationToken) : CanDecrementEldenRingMissedDeaths
                 ? DecrementEldenRingMissedDeathsAsync(cancellationToken)
                 : Task.CompletedTask;
 

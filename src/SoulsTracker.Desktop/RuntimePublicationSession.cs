@@ -49,13 +49,14 @@ internal sealed class RuntimePublicationSession(TimeProvider? timeProvider = nul
         if (CurrentState is null ||
             !string.Equals(EffectiveDeathTotalResult.SourceIdentityFor(state), source, StringComparison.Ordinal) ||
             (state.SelectedGameId == GameId.HollowKnight && !state.HollowKnight.DeathAdjustments.Equals(CurrentState.HollowKnight.DeathAdjustments)) ||
+            (state.SelectedGameId == GameId.Silksong && !state.Silksong.DeathAdjustments.Equals(CurrentState.Silksong.DeathAdjustments)) ||
             (state.SelectedGameId == GameId.EldenRing && state.EldenRingMissedDeathAdjustments.Get(state.EldenRingSave) !=
                 CurrentState.EldenRingMissedDeathAdjustments.Get(CurrentState.EldenRingSave)) || read.Generation != generation ||
             read.Sequence > sequence || read.Sequence <= completedSequence) return;
         RuntimeGameReadResult? publication = NormalizeRuntimePublication(state, result);
         if (result is not null && publication is null) return;
         completedSequence = read.Sequence;
-        if (state.SelectedGameId == GameId.HollowKnight)
+        if (GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin)
         {
             if (publication?.PluginObservation is { } plugin)
             {
@@ -115,7 +116,7 @@ internal sealed class RuntimePublicationSession(TimeProvider? timeProvider = nul
     internal static RuntimeGameReadResult? NormalizeRuntimePublication(PersistentTrackerState state, RuntimeGameReadResult? result)
     {
         if (result is null || result.GameId != state.SelectedGameId) return null;
-        if (state.SelectedGameId == GameId.HollowKnight)
+        if (GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin)
             return result.Observation is null && EffectiveDeathTotalResult.Resolve(state, null, result.PluginObservation).Status != EffectiveDeathTotalStatus.SourceMismatch ? result : null;
         if (state.SelectedGameId == GameId.LiesOfP && state.LiesOfPSave.LocalPath is null &&
             (result.Observation is not null || result.PluginObservation is not null || result.Status is not

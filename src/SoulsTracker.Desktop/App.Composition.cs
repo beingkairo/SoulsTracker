@@ -95,6 +95,7 @@ public partial class App
         catch { TrayFailed(window); }
         await viewModel.InitializeAsync(startupCancellation.Token);
         if (!mainWindowCloseRequested) await viewModel.DiscoverHollowKnightAsync();
+        if (!mainWindowCloseRequested) await viewModel.DiscoverSilksongAsync();
         if (!mainWindowCloseRequested && viewModel.CurrentState is { } initializedState)
         {
             runtimePublication.SelectState(initializedState);
@@ -117,6 +118,7 @@ public partial class App
             blackMythWukongSaveReader = new BlackMythWukongSaveDeathReader();
             liesOfPSaveReader = new LiesOfPSaveDeathReader();
             hollowKnightReader = new HollowKnightRecordReader();
+            silksongReader = new SilksongRecordReader();
             runtimeReaders = new RuntimeGameReaderCoordinator([
                 new DarkSoulsRemasteredActiveCharacterDeathReader(
                         new ExactNameDarkSoulsRemasteredProcessEnumerator(),
@@ -155,6 +157,7 @@ public partial class App
                     blackMythWukongSaveReader,
                     liesOfPSaveReader,
                     hollowKnightReader,
+                    silksongReader,
                 ]);
             runtimeReaderCancellation = new CancellationTokenSource();
             runtimeReaderPollingTask = PollRuntimeReadersAsync(viewModel, runtimeReaderCancellation.Token);

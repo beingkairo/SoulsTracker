@@ -19,6 +19,4 @@ Use public issues for reproducible bugs and feature requests. Follow [SECURITY.m
 
 ## Release notes
 
-For every public release, write `docs/releases/v<version>.md` with the exact headings `## Compatible games` and `## Latest changes`. Use ordinary Markdown list items in both sections. Verify the compatible games against the current product for that release; do not copy an older list. Include only major user-facing changes for that release in Latest changes. Do not rename these headings.
-
-The release workflow publishes that file as the complete GitHub release description without appending the getting-started guide or generated notes. The two sections in the published GitHub release notes are the canonical public source for future beingkairo.com SoulsTracker Compatible games and Latest changes sections. The site should read the latest published release rather than maintain separate edited lists. Website integration is separate work. Owner review and approval of the complete release notes and package are required before every public release.
+Release notes live in `docs/releases/v<version>.md`. Each note lists current compatible games and major user-facing changes under `## Compatible games` and `## Latest changes`. The release workflow uses the file as the GitHub release description.

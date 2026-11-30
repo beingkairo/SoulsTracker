@@ -9,11 +9,11 @@ public static class OverlaySnapshotFactory
     {
         ArgumentNullException.ThrowIfNull(state);
         OverlayGameMetadata game = new(state.SelectedGameId);
-        if (state.SelectedGameId == GameId.HollowKnight)
+        if (GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin)
         {
             long? total = EffectiveDeathTotalResult.Resolve(state, null, plugin).EffectiveDisplayedTotal;
             return new(OverlaySnapshot.CurrentSchemaVersion, sequenceNumber, DateTimeOffset.UtcNow, game,
-                total.HasValue ? TotalDeathsDisplayValue.FromPersistentPlugin(total.Value) : TotalDeathsDisplayValue.UnavailableForSelectedGame(state.SelectedGameId),
+                total.HasValue ? TotalDeathsDisplayValue.FromPersistentPlugin(state.SelectedGameId, total.Value) : TotalDeathsDisplayValue.UnavailableForSelectedGame(state.SelectedGameId),
                 OverlayPresentationConfiguration.From(state.OverlayConfiguration));
         }
         bool usable = EffectiveDeathTotalResult.Resolve(state, observation).Status is not EffectiveDeathTotalStatus.SourceMismatch && observation?.GameId == state.SelectedGameId &&

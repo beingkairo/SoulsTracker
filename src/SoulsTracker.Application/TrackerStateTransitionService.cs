@@ -21,8 +21,10 @@ public static class TrackerStateTransitionService
             UpdateHollowKnightConfigurationCommand hk => Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId,
                 state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter,
                 state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments,
-                state.LiesOfPSave, state.CheckForUpdatesOnStartup, hk.Configuration with { DeathAdjustments = state.HollowKnight.DeathAdjustments }), TrackerCommandType.UpdateHollowKnightConfiguration),
+                state.LiesOfPSave, state.CheckForUpdatesOnStartup, hk.Configuration with { DeathAdjustments = state.HollowKnight.DeathAdjustments }, state.Silksong), TrackerCommandType.UpdateHollowKnightConfiguration),
             AdjustHollowKnightDeathsCommand hk => ApplyHollowKnightAdjustment(state, hk),
+            UpdateSilksongConfigurationCommand ss => WithSilksong(state, ss.Configuration with { DeathAdjustments = state.Silksong.DeathAdjustments }, TrackerCommandType.UpdateSilksongConfiguration),
+            AdjustSilksongDeathsCommand ss => ApplySilksongAdjustment(state, ss),
             SetCheckForUpdatesOnStartupCommand updateStartup => ApplyUpdateStartup(state, updateStartup),
             SelectGameCommand selectGame => ApplySelectGame(state, selectGame),
             IncrementManualDeathsCommand increment => ApplyIncrementManualDeaths(state, increment),
@@ -46,7 +48,7 @@ public static class TrackerStateTransitionService
                 state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports,
                 state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged,
                 state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments,
-                state.LiesOfPSave, command.Enabled, state.HollowKnight), TrackerCommandType.SetCheckForUpdatesOnStartup);
+                state.LiesOfPSave, command.Enabled, state.HollowKnight, state.Silksong), TrackerCommandType.SetCheckForUpdatesOnStartup);
 
     private static TrackerTransitionResult ApplySelectGame(PersistentTrackerState state, SelectGameCommand command)
     {
@@ -64,7 +66,7 @@ public static class TrackerStateTransitionService
             new PersistentTrackerState(
                 state.SchemaVersion,
                 gameId,
-                state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.SelectGame);
     }
 
@@ -79,7 +81,7 @@ public static class TrackerStateTransitionService
                 state.SelectedGameId,
                 state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports,
                 state.ManualDemonsSoulsDeathCounter.Increment(), state.EldenRingNoticeAcknowledged, state.EldenRingSave,
-                state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.IncrementManualDeaths);
     }
 
@@ -101,7 +103,7 @@ public static class TrackerStateTransitionService
                 state.SelectedGameId,
                 state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports,
                 updatedCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave,
-                state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.DecrementManualDeaths);
     }
 
@@ -123,7 +125,7 @@ public static class TrackerStateTransitionService
             new PersistentTrackerState(
                 state.SchemaVersion,
                 state.SelectedGameId,
-                updatedConfiguration, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                updatedConfiguration, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.UpdateOverlayPresentation);
     }
 
@@ -132,7 +134,7 @@ public static class TrackerStateTransitionService
         OverlayConfiguration existing = state.OverlayConfiguration;
         OverlayConfiguration updated = new OverlayConfiguration(existing.SchemaVersion,
             new TotalDeathsOverlayOptions(existing.TotalDeaths.IsEnabled, existing.TotalDeaths.ShowGameName, existing.TotalDeaths.CompactTitle, OverlayAppearance.Default, existing.TotalDeaths.TitleIconMode));
-        return Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, updated, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight), TrackerCommandType.ResetOverlayAppearance);
+        return Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, updated, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong), TrackerCommandType.ResetOverlayAppearance);
     }
 
     private static TrackerTransitionResult ApplyUpdateOverlayAppearance(PersistentTrackerState state, UpdateOverlayAppearanceCommand command)
@@ -141,7 +143,7 @@ public static class TrackerStateTransitionService
         OverlayConfiguration existing = state.OverlayConfiguration;
         OverlayConfiguration updated = new OverlayConfiguration(existing.SchemaVersion,
             new TotalDeathsOverlayOptions(existing.TotalDeaths.IsEnabled, command.TotalDeathsShowGameName, command.TotalDeathsCompactTitle, command.Appearance, command.TotalDeathsTitleIconMode));
-        return Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, updated, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight), TrackerCommandType.UpdateOverlayAppearance);
+        return Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, updated, state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong), TrackerCommandType.UpdateOverlayAppearance);
     }
 
 
@@ -158,7 +160,7 @@ public static class TrackerStateTransitionService
                     state.TextExports,
                     state.ManualDemonsSoulsDeathCounter,
                     eldenRingNoticeAcknowledged: true,
-                    state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                    state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
                 TrackerCommandType.AcknowledgeEldenRingNotice);
 
     private static TrackerTransitionResult ApplyUpdateEldenRingSaveConfiguration(PersistentTrackerState state, UpdateEldenRingSaveConfigurationCommand command)
@@ -179,7 +181,7 @@ public static class TrackerStateTransitionService
                 state.TextExports,
                 state.ManualDemonsSoulsDeathCounter,
                 state.EldenRingNoticeAcknowledged,
-                command.Configuration, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                command.Configuration, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.UpdateEldenRingSaveConfiguration);
     }
 
@@ -204,7 +206,7 @@ public static class TrackerStateTransitionService
                 state.EldenRingSave,
 
                 command.Configuration,
-                state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight),
+                state.EldenRingMissedDeathAdjustments, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong),
             TrackerCommandType.UpdateBlackMythWukongSaveConfiguration);
     }
 
@@ -217,7 +219,7 @@ public static class TrackerStateTransitionService
             state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports,
             state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave,
             state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments,
-            command.Configuration, state.CheckForUpdatesOnStartup, state.HollowKnight), TrackerCommandType.UpdateLiesOfPSaveConfiguration);
+            command.Configuration, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong), TrackerCommandType.UpdateLiesOfPSaveConfiguration);
     }
 
     private static TrackerTransitionResult ApplyAdjustEldenRingMissedDeaths(PersistentTrackerState state, AdjustEldenRingMissedDeathsCommand command)
@@ -239,7 +241,7 @@ public static class TrackerStateTransitionService
             state.SchemaVersion, state.SelectedGameId,
             state.OverlayConfiguration, state.GlobalHotkeys, state.TextExports,
             state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged, state.EldenRingSave,
-            state.BlackMythWukongSave, updated, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight), TrackerCommandType.AdjustEldenRingMissedDeaths);
+            state.BlackMythWukongSave, updated, state.LiesOfPSave, state.CheckForUpdatesOnStartup, state.HollowKnight, state.Silksong), TrackerCommandType.AdjustEldenRingMissedDeaths);
     }
 
     private static TrackerTransitionResult ApplyHollowKnightAdjustment(PersistentTrackerState state, AdjustHollowKnightDeathsCommand command)
@@ -251,8 +253,22 @@ public static class TrackerStateTransitionService
         return Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, state.OverlayConfiguration,
             state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged,
             state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave,
-            state.CheckForUpdatesOnStartup, state.HollowKnight with { DeathAdjustments = updated }), TrackerCommandType.AdjustHollowKnightDeaths);
+            state.CheckForUpdatesOnStartup, state.HollowKnight with { DeathAdjustments = updated }, state.Silksong), TrackerCommandType.AdjustHollowKnightDeaths);
     }
+
+    private static TrackerTransitionResult ApplySilksongAdjustment(PersistentTrackerState state, AdjustSilksongDeathsCommand command)
+    {
+        if (state.SelectedGameId != GameId.Silksong || state.Silksong.InstallationId != command.Installation || command.Installation == Guid.Empty || command.Run == Guid.Empty)
+            throw new ArgumentException("The adjustment requires the selected Silksong installation and save.", nameof(command));
+        var updated = state.Silksong.DeathAdjustments.Change(command.Installation, command.Run, command.Increment);
+        return WithSilksong(state, state.Silksong with { DeathAdjustments = updated }, TrackerCommandType.AdjustSilksongDeaths);
+    }
+
+    private static TrackerTransitionResult WithSilksong(PersistentTrackerState state, SilksongConfiguration configuration, TrackerCommandType type) =>
+        configuration == state.Silksong ? Unchanged(state, type) : Changed(new PersistentTrackerState(state.SchemaVersion, state.SelectedGameId, state.OverlayConfiguration,
+            state.GlobalHotkeys, state.TextExports, state.ManualDemonsSoulsDeathCounter, state.EldenRingNoticeAcknowledged,
+            state.EldenRingSave, state.BlackMythWukongSave, state.EldenRingMissedDeathAdjustments, state.LiesOfPSave,
+            state.CheckForUpdatesOnStartup, state.HollowKnight, configuration), type);
 
     private static bool PresentationEquals(OverlayConfiguration left, OverlayConfiguration right) =>
         left.TotalDeaths.IsEnabled == right.TotalDeaths.IsEnabled &&

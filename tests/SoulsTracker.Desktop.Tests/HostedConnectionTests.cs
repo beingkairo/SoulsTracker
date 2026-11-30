@@ -53,7 +53,7 @@ public sealed class HostedConnectionTests
                 await connection.InitializeAsync(RuntimePublicationSessionTests.Selected(GameId.DemonsSouls));
                 await Idle();
                 var text = Tree(window).OfType<TextBlock>().Select(x => x.Text).ToArray();
-                Assert.Contains("OVERLAY URL", text);
+                Assert.Contains("Hosted overlay", text);
                 Assert.Null(window.FindName("OverlayHelpButton"));
                 Assert.DoesNotContain(text, value => value.Contains("browser source", StringComparison.OrdinalIgnoreCase));
                 Assert.DoesNotContain(text, value => value.Contains("Control hosted publication", StringComparison.Ordinal));
@@ -65,8 +65,8 @@ public sealed class HostedConnectionTests
                 var panelContent = Assert.IsType<StackPanel>(panel.Child);
                 Assert.Equal(3, panelContent.Children.OfType<FrameworkElement>().Count(x => x.IsVisible));
                 var check = Assert.IsType<CheckBox>(panelContent.Children[1]);
-                Assert.Equal("Enable hosted Overlay", check.Content);
-                Assert.Equal("Enable hosted Overlay", AutomationProperties.GetName(check));
+                Assert.Equal("Enable hosted overlay", check.Content);
+                Assert.Equal("Enable hosted overlay", AutomationProperties.GetName(check));
                 Assert.Empty(AutomationProperties.GetHelpText(check));
                 Assert.IsType<Grid>(panelContent.Children[2]);
                 var url = Tree(window).OfType<TextBox>().Single(x => AutomationProperties.GetName(x) == "Overlay URL");
@@ -76,6 +76,7 @@ public sealed class HostedConnectionTests
                 url.SelectAll();
                 Assert.Equal(url.Text.Length, url.SelectionLength);
                 var copy = (Button)window.FindName("CopyTotalDeathsOverlayUrlButton");
+                Assert.True(url.IsVisible && copy.IsVisible);
                 Assert.Equal("Copy URL", AutomationProperties.GetName(copy));
                 Assert.Equal("Copy URL", copy.ToolTip);
                 Assert.Equal(string.Empty, copy.Content);
@@ -83,6 +84,7 @@ public sealed class HostedConnectionTests
                 string visible = string.Join(' ', text);
                 Assert.DoesNotContain(new string('b', 64), visible);
                 Assert.DoesNotContain(new string('c', 64), visible);
+                AppearanceGeometryTests.Capture(window, "overlay-hosted-paired-fixture");
             }
             finally { window.Close(); }
         }

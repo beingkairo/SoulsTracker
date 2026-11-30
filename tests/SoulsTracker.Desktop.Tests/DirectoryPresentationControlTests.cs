@@ -121,12 +121,11 @@ public sealed class DirectoryPresentationControlTests
             if (game == "er")
             {
                 var selector = (ComboBox)window.FindName("EldenRingProfileSlotSelector");
-                var status = (TextBlock)window.FindName("RuntimeReaderStatusTextBlock");
-                var statusContainer = (Border)((StackPanel)status.Parent).Parent;
+                var statusContainer = (Border)window.FindName("ReaderStatusPanel");
                 var common = (Visual)window.Content;
                 double gap = statusContainer.TransformToAncestor(common).Transform(new Point()).Y
                     - selector.TransformToAncestor(common).Transform(new Point(0, selector.ActualHeight)).Y;
-                Assert.InRange(gap, 13, 15);
+                Assert.InRange(gap, 9, 11);
             }
             copyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(directory, copied);

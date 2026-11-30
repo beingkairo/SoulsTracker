@@ -43,7 +43,16 @@ public sealed partial class DesktopTrackerViewModel
     public string? UpdateCurrentVersion { get => updateCurrentVersion; private set => SetField(ref updateCurrentVersion, value); }
     public string? UpdateLatestVersion { get => updateLatestVersion; private set => SetField(ref updateLatestVersion, value); }
     public string? UpdateCheckStatus { get => updateCheckStatus; private set => SetField(ref updateCheckStatus, value); }
-    public Uri? AvailableUpdateReleasePage { get => availableUpdateReleasePage; private set { if (SetField(ref availableUpdateReleasePage, value)) OnPropertyChanged(nameof(CanOpenAvailableUpdateReleasePage)); } }
+    public Uri? AvailableUpdateReleasePage
+    {
+        get => availableUpdateReleasePage;
+        private set
+        {
+            if (!SetField(ref availableUpdateReleasePage, value)) return;
+            if (value is null) UpdatePageActionError = string.Empty;
+            OnPropertyChanged(nameof(CanOpenAvailableUpdateReleasePage));
+        }
+    }
     // Manual update checks do not depend on tracker commands, including saving the startup preference.
     public bool CanCheckForUpdates => state is not null && !IsLoading && !updateChecksStopped;
 

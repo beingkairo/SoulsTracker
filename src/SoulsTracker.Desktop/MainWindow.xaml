@@ -52,7 +52,6 @@
         </Style>
         <Style x:Key="PrimarySectionTitle" TargetType="TextBlock" BasedOn="{StaticResource PanelTitle}">
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="PrimarySectionHeader" TargetType="HeaderedContentControl">
@@ -332,7 +331,7 @@
                                     <Style TargetType="ToggleButton"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border x:Name="ToggleSurface" Background="{TemplateBinding Background}" CornerRadius="0,4,4,0"><Path Width="9" Height="6" Margin="0,0,11,0" HorizontalAlignment="Right" VerticalAlignment="Center" Fill="{StaticResource MutedTextBrush}" Data="M 0 0 L 9 0 L 4.5 5 Z" /></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ToggleSurface" Property="Background" Value="#454F61" /></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="ToggleSurface" Property="Background" Value="{StaticResource SelectionBrush}" /></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="ToggleSurface" Property="Opacity" Value="0.45" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
                                 </ToggleButton.Style>
                             </ToggleButton>
-                            <Popup x:Name="PART_Popup" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" PopupAnimation="Slide" StaysOpen="False">
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" StaysOpen="False">
                                 <Border x:Name="PopupSurface" MinWidth="{Binding ActualWidth, ElementName=ComboRoot}" MaxHeight="240" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" SnapsToDevicePixels="True">
                                     <ScrollViewer x:Name="PART_PopupScrollViewer" Background="{StaticResource SurfaceBrush}" CanContentScroll="True" Focusable="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" SnapsToDevicePixels="True" />
@@ -439,13 +438,13 @@
         </Border>
 
         <TabControl x:Name="WorkspaceTabs" Grid.Row="1" Background="{StaticResource BackgroundBrush}" BorderThickness="0" AutomationProperties.Name="SoulsTracker workspace tabs">
-            <TabItem x:Name="MainWorkspaceTab" Header="Main" AutomationProperties.Name="Main workspace">
+            <TabItem x:Name="MainWorkspaceTab" Header="Tracker" AutomationProperties.Name="Tracker workspace">
         <Grid>
                 <ScrollViewer x:Name="MainContentScrollViewer" Padding="24,18" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Tracker workspace">
                 <StackPanel>
                     <Border x:Name="GameSessionPanel" Style="{StaticResource Panel}" AutomationProperties.Name="Game session panel">
                         <StackPanel>
-                            <HeaderedContentControl x:Name="GameSessionSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="GAME SESSION">
+                            <HeaderedContentControl x:Name="GameSessionSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Game session">
                                 <Button Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Game session help" AutomationProperties.HelpText="Choose the game you'd like to track.">
                                     <Button.ToolTip><ToolTip Content="Choose the game you'd like to track." /></Button.ToolTip>
                                 </Button>
@@ -473,6 +472,24 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding IsSilksongSelected, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Silksong death tracking setup">
+                                <TextBlock Style="{StaticResource PanelTitle}" Text="SILKSONG GAME" />
+                                <Border Margin="0,8,0,0" Style="{StaticResource DirectoryPathContainer}" Tag="{Binding SilksongGameDirectory}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontFamily="Consolas" Text="{Binding SilksongDirectoryText}" TextWrapping="Wrap" ToolTip="{Binding SilksongGameDirectory}" AutomationProperties.Name="Silksong chosen directory" />
+                                        <Button Grid.Column="1" VerticalAlignment="Bottom" Style="{StaticResource DirectoryCopyButton}" Tag="{Binding SilksongGameDirectory}" Click="CopyDirectoryPath_Click" />
+                                    </Grid>
+                                </Border>
+                                <WrapPanel>
+                                    <Button Style="{StaticResource DirectoryChooseButton}" Tag="{Binding SilksongGameDirectory}" Click="BrowseSilksong_Click" IsEnabled="{Binding CanConfigureSilksong}" AutomationProperties.Name="Silksong game directory" />
+                                    <Button Margin="8,0,0,0" Content="Refresh" Click="RefreshSilksong_Click" IsEnabled="{Binding CanConfigureSilksong}" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="Install Death Tracking" Click="InstallSilksong_Click" IsEnabled="{Binding CanInstallSilksong}" Visibility="{Binding IsSilksongInstallVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <Button Content="Uninstall Death Tracking" Click="RemoveSilksong_Click" IsEnabled="{Binding CanRemoveSilksong}" Visibility="{Binding IsSilksongInstalled, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                </WrapPanel>
+                            </StackPanel>
                             <StackPanel Margin="0,12,0,0" Visibility="{Binding IsHollowKnightSelected, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Hollow Knight death tracking setup">
                                 <TextBlock Style="{StaticResource PanelTitle}" Text="HOLLOW KNIGHT GAME" />
                                 <WrapPanel Margin="0,10,0,8">
@@ -614,10 +631,11 @@
                                 <TextBlock Style="{StaticResource OptionalSaveFeedback}" Text="{Binding LiesOfPDirectoryActionFeedback}" AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="Lies of P directory action feedback" />
                             </StackPanel>
 
-                            <Border x:Name="ReaderStatusPanel" Margin="0,14,0,0" Padding="10,8" Background="{StaticResource ElevatedSurfaceBrush}" CornerRadius="4" AutomationProperties.Name="Reader status panel">
-                                <StackPanel>
-                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="READER STATUS" />
-                                    <TextBlock x:Name="RuntimeReaderStatusTextBlock" Margin="0,3,0,0" FontWeight="SemiBold" Text="{Binding RuntimeReaderStatusText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.Name="Game reader status" AutomationProperties.HelpText="{Binding RuntimeReaderStatusText, Mode=OneWay}">
+                            <Border x:Name="ReaderStatusPanel" Margin="0,10,0,0" Padding="10,8" Background="{StaticResource ElevatedSurfaceBrush}" CornerRadius="4" AutomationProperties.Name="Reader status panel">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,10,0" Text="Tracking:" />
+                                    <TextBlock x:Name="RuntimeReaderStatusTextBlock" Grid.Column="1" FontWeight="SemiBold" Text="{Binding RuntimeReaderStatusText, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.Name="Game reader status" AutomationProperties.HelpText="{Binding RuntimeReaderStatusText, Mode=OneWay}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" /><Style.Triggers>
                                                 <DataTrigger Binding="{Binding RuntimeReaderStatusText}" Value="Synced"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
@@ -629,14 +647,14 @@
                                             </Style.Triggers></Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                </StackPanel>
+                                </Grid>
                             </Border>
                         </StackPanel>
                     </Border>
 
                     <Border x:Name="DeathCounterPanel" Style="{StaticResource Panel}" Margin="0,14,0,0" AutomationProperties.Name="Death counter panel">
                         <StackPanel>
-                            <HeaderedContentControl x:Name="TotalDeathsSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="TOTAL DEATHS">
+                            <HeaderedContentControl x:Name="TotalDeathsSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Total deaths">
                                 <Button x:Name="ManualCounterHelpButton" Style="{StaticResource ContextHelpButton}" Visibility="{Binding IsManualGameSelected, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Manual counter hotkeys help" AutomationProperties.HelpText="Customizable hotkeys for increasing and decreasing the count can be found in the Settings tab.">
                                     <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                                 </Button>
@@ -659,8 +677,8 @@
                             </TextBlock>
                             <TextBlock x:Name="HollowKnightHistoricalTotalLabel" Style="{StaticResource MutedText}" Margin="0,3,0,0" FontSize="13" Text="Last recorded total" Visibility="{Binding IsHollowKnightHistoricalTotalVisible, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Historical Hollow Knight total status" />
                             <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Visibility="{Binding IsManualGameSelected, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Button Width="78" Click="DecrementDeaths_Click" IsEnabled="{Binding CanDecrementManualDeaths}" Content="−1" AutomationProperties.Name="Decrease manual deaths" />
-                                <Button x:Name="IncrementManualDeathsButton" Width="78" Margin="8,0,0,0" Click="IncrementDeaths_Click" IsEnabled="{Binding ControlsEnabled}" Content="+1" AutomationProperties.Name="Increase manual deaths" />
+                                <Button MinHeight="36" MinWidth="90" Background="{StaticResource SurfaceBrush}" Click="DecrementDeaths_Click" IsEnabled="{Binding CanDecrementManualDeaths}" Content="−1" AutomationProperties.Name="Decrease manual deaths" ToolTip="Decrease manual deaths" />
+                                <Button x:Name="IncrementManualDeathsButton" MinHeight="36" MinWidth="90" Margin="8,0,0,0" FontWeight="SemiBold" BorderBrush="#718097" Click="IncrementDeaths_Click" IsEnabled="{Binding ControlsEnabled}" Content="+1" AutomationProperties.Name="Increase manual deaths" ToolTip="Increase manual deaths" />
                             </StackPanel>
                             <StackPanel Margin="0,12,0,0" Visibility="{Binding IsEldenRingMissedDeathAdjustmentAvailable, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Elden Ring missed deaths adjustment">
                                 <StackPanel Orientation="Horizontal">
@@ -678,6 +696,16 @@
                                 </StackPanel>
                             </StackPanel>
 
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding IsSilksongInstalled, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Silksong manual death adjustment">
+                                <TextBlock Style="{StaticResource PanelTitle}" Text="MISSED DEATHS" />
+                                <TextBlock Style="{StaticResource MutedText}" Margin="0,3,0,0" Text="Add any missed deaths manually" />
+                                <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Saved deaths"/><TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding SilksongSavedDeathsText}" AutomationProperties.Name="Silksong saved deaths"/></Grid>
+                                <Grid Margin="0,3,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Added deaths"/><TextBlock Grid.Column="1" Margin="12,0,0,0" Text="{Binding SilksongAddedDeaths}" AutomationProperties.Name="Silksong added deaths"/></Grid>
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <Button Width="78" Click="DecrementSilksong_Click" IsEnabled="{Binding CanDecrementSilksongDeaths}" Content="−1" AutomationProperties.Name="Remove Silksong added death" />
+                                    <Button Width="78" Margin="8,0,0,0" Click="IncrementSilksong_Click" IsEnabled="{Binding CanIncrementSilksongDeaths}" Content="+1" AutomationProperties.Name="Add Silksong death" />
+                                </StackPanel>
+                            </StackPanel>
                             <StackPanel Margin="0,12,0,0" Visibility="{Binding IsHollowKnightInstalled, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Hollow Knight manual death adjustment">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource PanelTitle}" VerticalAlignment="Center" Text="MISSED DEATHS" />
@@ -731,9 +759,9 @@
                     <StackPanel>
                         <Border Style="{StaticResource Panel}" AutomationProperties.Name="Overlay connection panel">
                             <StackPanel>
-                                <HeaderedContentControl x:Name="OverlaySectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="OVERLAY URL" />
-                                <CheckBox x:Name="HostedOverlayEnabledCheckBox" Margin="0,8,0,8" Content="Enable hosted Overlay" IsChecked="{Binding HostedOverlay.IsEnabled, Mode=OneWay}" IsEnabled="{Binding HostedOverlay.CanChangeEnabled, FallbackValue=False}" Click="HostedOverlayEnabled_Click" AutomationProperties.Name="Enable hosted Overlay" />
-                                <Grid>
+                                <HeaderedContentControl x:Name="OverlaySectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Hosted overlay" />
+                                <CheckBox x:Name="HostedOverlayEnabledCheckBox" Content="Enable hosted overlay" IsChecked="{Binding HostedOverlay.IsEnabled, Mode=OneWay}" IsEnabled="{Binding HostedOverlay.CanChangeEnabled, FallbackValue=False}" Click="HostedOverlayEnabled_Click" AutomationProperties.Name="Enable hosted overlay" />
+                                <Grid Margin="0,6,0,0" Visibility="{Binding HostedOverlay.IsEnabled, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBox Margin="0,0,8,0" VerticalAlignment="Center" FontFamily="Consolas" IsReadOnly="True" IsEnabled="{Binding HostedOverlay.IsEnabled, Mode=OneWay, FallbackValue=False}" Focusable="True" Style="{StaticResource OverlayUrlTextBox}" KeyboardNavigation.TabNavigation="None" TextWrapping="NoWrap" Text="{Binding HostedOverlay.UrlText, Mode=OneWay}" AutomationProperties.Name="Overlay URL" />
                                     <Button x:Name="CopyTotalDeathsOverlayUrlButton" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource DirectoryCopyButton}" IsEnabled="{Binding HostedOverlay.CanCopy, FallbackValue=False}" Click="CopyTotalDeathsOverlayUrl_Click" ToolTip="Copy URL" AutomationProperties.Name="Copy URL" />
@@ -743,7 +771,7 @@
                         </Border>
                         <Border x:Name="NormalPreviewSection" Style="{StaticResource Panel}" Margin="0,14,0,0" AutomationProperties.Name="Local appearance preview panel">
                             <StackPanel>
-                                <HeaderedContentControl x:Name="PreviewSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="PREVIEW">
+                                <HeaderedContentControl x:Name="PreviewSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Preview">
                                     <Button x:Name="PreviewHelpButton" Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Preview help" AutomationProperties.HelpText="Preview your changes before applying them to the overlay. Large designs are scaled down to fit this preview. The live overlay keeps your chosen sizes.">
                                         <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                                     </Button>
@@ -755,7 +783,7 @@
                         </Border>
                         <Border Style="{StaticResource Panel}" Margin="0,14,0,0" AutomationProperties.Name="Overlay appearance panel">
                             <StackPanel>
-                                <HeaderedContentControl x:Name="AppearanceSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="APPEARANCE">
+                                <HeaderedContentControl x:Name="AppearanceSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Appearance">
                                     <Button x:Name="AppearanceHelpButton" Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Appearance help" AutomationProperties.HelpText="The overlay uses these settings. Click Apply to live overlay to show your changes.">
                                         <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                                     </Button>
@@ -800,7 +828,7 @@
 
                 <Border x:Name="DockedPreviewCard" Grid.RowSpan="2" Style="{StaticResource Panel}" Padding="16,0" Margin="24,0,41,0" VerticalAlignment="Top" Visibility="Collapsed" AutomationProperties.Name="Compact appearance preview panel">
                     <StackPanel>
-                        <HeaderedContentControl x:Name="DockedPreviewSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="PREVIEW">
+                        <HeaderedContentControl x:Name="DockedPreviewSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Preview">
                             <Button x:Name="DockedPreviewHelpButton" MinHeight="24" Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Preview help" AutomationProperties.HelpText="{Binding ElementName=PreviewHelpButton, Path=(AutomationProperties.HelpText)}">
                                 <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                             </Button>
@@ -826,44 +854,62 @@
                 <StackPanel x:Name="SettingsContentStack">
                     <Border Style="{StaticResource Panel}" Margin="0,0,0,14" AutomationProperties.Name="Update check settings">
                         <StackPanel>
-                            <HeaderedContentControl x:Name="UpdatesSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="OPTIONS" />
-                            <WrapPanel>
-                                <Button x:Name="CheckForUpdatesButton" Content="Check for updates" Click="CheckForUpdates_Click" IsEnabled="{Binding CanCheckForUpdates}" AutomationProperties.Name="Check for updates" />
-
-                                <Button x:Name="OpenUpdateReleasePageButton" Margin="8,0,0,0" Content="Open release page" Click="OpenUpdateReleasePage_Click" IsEnabled="{Binding CanOpenAvailableUpdateReleasePage}" AutomationProperties.Name="Open available update release page" />
-                            </WrapPanel>
-                            <TextBlock x:Name="UpdatePageActionErrorTextBlock" Text="{Binding UpdatePageActionError}" Foreground="{StaticResource DangerBrush}" AutomationProperties.Name="Open release page error" AutomationProperties.LiveSetting="Polite">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                        <Setter Property="Margin" Value="0,6,0,0" />
-                                        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <StackPanel x:Name="UpdateVersionSummary" Margin="0,8,0,0" AutomationProperties.Name="Update check result" AutomationProperties.LiveSetting="Polite">
-                                <TextBlock Style="{StaticResource MutedText}"><Run Text="Current Version: " /><Run Text="{Binding UpdateCurrentVersion, Mode=OneWay}" /></TextBlock>
-                                <TextBlock Style="{StaticResource MutedText}"><Run Text="Latest Version: " /><Run Text="{Binding UpdateLatestVersion, Mode=OneWay}" /></TextBlock>
-                                <Grid Margin="0,4,0,6">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="UpdateStatusLabel" Style="{StaticResource MutedText}" Text="Status:" Margin="0,0,8,0" />
-                                    <!-- Reserve the longest supported result at the actual available width. -->
-                                    <TextBlock Grid.Column="1" Style="{StaticResource MutedText}" Visibility="Hidden" Text="Update information could not be verified. Try again or open the official Releases page." />
-                                    <TextBlock x:Name="UpdateCheckStatusTextBlock" Grid.Column="1" Text="{Binding UpdateCheckStatus}" VerticalAlignment="Top" AutomationProperties.Name="Update check status">
+                            <HeaderedContentControl x:Name="UpdatesSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="App settings" />
+                            <TextBlock x:Name="InstalledVersionTextBlock" Style="{StaticResource MutedText}" Margin="0,0,0,8" Text="{Binding UpdateCurrentVersion, StringFormat='Installed version: {0}'}" />
+                            <!-- Update feedback uses the space beside the controls at the minimum window size. -->
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="256" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <Button x:Name="CheckForUpdatesButton" Content="Check for updates" Click="CheckForUpdates_Click" IsEnabled="{Binding CanCheckForUpdates}" AutomationProperties.Name="Check for updates" />
+                                        <Button x:Name="OpenUpdateReleasePageButton" Margin="8,0,0,0" Content="Open release page" Click="OpenUpdateReleasePage_Click" IsEnabled="{Binding CanOpenAvailableUpdateReleasePage}" Visibility="{Binding CanOpenAvailableUpdateReleasePage, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.Name="Open available update release page" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="CheckForUpdatesOnStartupCheckBox" Content="Check for updates on startup" IsChecked="{Binding CheckForUpdatesOnStartup, Mode=OneWay}" IsEnabled="{Binding CanChangeUpdatePreference}" Click="CheckForUpdatesOnStartup_Click" AutomationProperties.Name="Check for updates on startup" />
+                                    <CheckBox x:Name="MinimizeToTrayOnCloseCheckBox" Content="Minimize to tray on close" IsChecked="{Binding MinimizeToTrayOnClose, Mode=OneWay}" IsEnabled="{Binding CanChangeTrayClosePreference}" Click="MinimizeToTrayOnClose_Click" AutomationProperties.Name="Minimize to tray on close" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,6,0,0">
+                                    <StackPanel x:Name="UpdateVersionSummary" AutomationProperties.Name="Update check result" AutomationProperties.LiveSetting="Polite">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasCheckedForUpdates}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Error"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsUpdateProgressVisible}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <TextBlock Text="{Binding UpdateLatestVersion, StringFormat='Latest version: {0}'}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers><DataTrigger Binding="{Binding UpdateCheckTone}" Value="Available"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock x:Name="UpdateCheckStatusTextBlock" Text="{Binding UpdateCheckStatus}" AutomationProperties.Name="Update check status">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Current"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Available"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Error"><Setter Property="Foreground" Value="{StaticResource DangerBrush}" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsUpdateProgressVisible}" Value="True"><Setter Property="Foreground" Value="{StaticResource WaitingBrush}" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <TextBlock x:Name="UpdatePageActionErrorTextBlock" Text="{Binding UpdatePageActionError}" Foreground="{StaticResource DangerBrush}" AutomationProperties.Name="Open release page error" AutomationProperties.LiveSetting="Polite">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Current"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
-                                                    <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Available"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
-                                                    <DataTrigger Binding="{Binding UpdateCheckTone}" Value="Error"><Setter Property="Foreground" Value="{StaticResource DangerBrush}" /></DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsUpdateProgressVisible}" Value="True"><Setter Property="Foreground" Value="{StaticResource WaitingBrush}" /></DataTrigger>
-                                                </Style.Triggers>
+                                                <Setter Property="Margin" Value="0,6,0,0" />
+                                                <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                </Grid>
-                            </StackPanel>
-                            <CheckBox x:Name="CheckForUpdatesOnStartupCheckBox" Content="Check for updates on startup" IsChecked="{Binding CheckForUpdatesOnStartup, Mode=OneWay}" IsEnabled="{Binding CanChangeUpdatePreference}" Click="CheckForUpdatesOnStartup_Click" AutomationProperties.Name="Check for updates on startup" />
-                            <CheckBox x:Name="MinimizeToTrayOnCloseCheckBox" Content="Minimize to tray on close" IsChecked="{Binding MinimizeToTrayOnClose, Mode=OneWay}" IsEnabled="{Binding CanChangeTrayClosePreference}" Click="MinimizeToTrayOnClose_Click" AutomationProperties.Name="Minimize to tray on close" />
+                                </StackPanel>
+                            </Grid>
                             <TextBlock Text="{Binding TrayClosePreferenceStatus}" AutomationProperties.Name="Close setting status" AutomationProperties.LiveSetting="Polite">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -874,9 +920,7 @@
                             <TextBlock x:Name="UpdatePreferenceStatusTextBlock" Text="{Binding UpdatePreferenceStatus}" AutomationProperties.Name="Startup update setting status" AutomationProperties.LiveSetting="Polite">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                        <Style.Triggers>
-                                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
-                                        </Style.Triggers>
+                                        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
@@ -884,7 +928,7 @@
                     </Border>
                     <Border Style="{StaticResource Panel}" AutomationProperties.Name="Global hotkeys settings">
                         <StackPanel>
-                            <HeaderedContentControl x:Name="GlobalHotkeysSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="GLOBAL HOTKEYS">
+                            <HeaderedContentControl x:Name="GlobalHotkeysSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Global hotkeys">
                                 <Button x:Name="GlobalHotkeysHelpButton" Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Global hotkeys help" AutomationProperties.HelpText="{Binding GlobalHotkeyUsageDescription, StringFormat={}{0} Choose a field to record. Enter saves; Esc cancels. Both return to the view where recording started.}">
                                     <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                                 </Button>
@@ -908,18 +952,24 @@
 
                     <Border Style="{StaticResource Panel}" Margin="0,14,0,0" AutomationProperties.Name="Streaming text export settings">
                         <StackPanel>
-                            <HeaderedContentControl x:Name="StreamingTextExportSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="TEXT EXPORT">
+                            <HeaderedContentControl x:Name="StreamingTextExportSectionHeader" Style="{StaticResource PrimarySectionHeader}" Header="Text export">
                                 <Button x:Name="StreamingTextExportHelpButton" Style="{StaticResource ContextHelpButton}" AutomationProperties.Name="Streaming text export help" AutomationProperties.HelpText="Write local TXT files for text sources in your streaming software.">
                                     <Button.ToolTip><ToolTip><TextBlock MaxWidth="320" TextWrapping="Wrap" Text="{Binding PlacementTarget.(AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=ToolTip}}" /></ToolTip></Button.ToolTip>
                                 </Button>
                             </HeaderedContentControl>
                             <StackPanel x:Name="DeathsExportToggleRow" Orientation="Horizontal">
-                                <CheckBox x:Name="DeathsExportEnabledCheckBox" Height="16" IsChecked="{Binding IsDeathsExportEnabled, Mode=OneWay}" Checked="DeathsExportEnabled_Checked" Unchecked="DeathsExportEnabled_Unchecked" AutomationProperties.Name="Enable writing Deaths to txt file">
-                                    <TextBlock><Run Text="Enable writing " /><Run FontWeight="Bold" Text="Deaths" /><Run Text=" to txt file" /></TextBlock>
+                                <CheckBox x:Name="DeathsExportEnabledCheckBox" IsChecked="{Binding IsDeathsExportEnabled, Mode=OneWay}" Checked="DeathsExportEnabled_Checked" Unchecked="DeathsExportEnabled_Unchecked" AutomationProperties.Name="Write the death count to a text file">
+                                    <TextBlock Text="Write the death count to a text file" />
                                 </CheckBox>
                             </StackPanel>
-                            <TextBlock x:Name="DeathsExportFileNameTextBlock" Text="{Binding DeathsExportFileName, Mode=OneWay, TargetNullValue=No file selected.}" AutomationProperties.Name="Deaths export file name" />
-                            <StackPanel Orientation="Horizontal"><Button x:Name="ChooseDeathsExportButton" Content="Choose…" Click="ChooseDeathsExport_Click" IsEnabled="{Binding CanChooseDeathsExport}" AutomationProperties.Name="Choose deaths text file" /><Button x:Name="ClearDeathsExportButton" Margin="8,0,0,0" Content="Clear" Click="ClearDeathsExport_Click" IsEnabled="{Binding CanClearDeathsExport}" AutomationProperties.Name="Clear deaths text file" /></StackPanel>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DeathsExportFileNameTextBlock" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Text="{Binding DeathsExportFileName, Mode=OneWay, TargetNullValue=No file selected.}" AutomationProperties.Name="Deaths export file name" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="ChooseDeathsExportButton" Content="Choose file…" Click="ChooseDeathsExport_Click" IsEnabled="{Binding CanChooseDeathsExport}" AutomationProperties.Name="Choose deaths text file" />
+                                    <Button x:Name="ClearDeathsExportButton" Margin="8,0,0,0" Content="Clear" Click="ClearDeathsExport_Click" IsEnabled="{Binding CanClearDeathsExport}" AutomationProperties.Name="Clear deaths text file" />
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

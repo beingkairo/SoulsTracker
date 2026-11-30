@@ -50,6 +50,8 @@ $expectedGames = @(
     'Lies of P'
 )
 if ([version]$version -ge [version]'2.2.0') { $expectedGames += 'Hollow Knight' }
+$historicalHollowKnightList = ($expectedGames | ForEach-Object { "- $_" }) -join "`n"
+if ([version]$version -ge [version]'2.3.0') { $expectedGames += 'Hollow Knight: Silksong' }
 $expectedList = ($expectedGames | ForEach-Object { "- $_" }) -join "`n"
 foreach ($document in @(@{ Name = 'README'; Body = $readme }, @{ Name = 'release notes'; Body = $releaseBody })) {
     $match = [regex]::Match($document.Body, '(?ms)^## Compatible games\s*\r?\n(.*?)(?=^## |\z)')
@@ -78,6 +80,14 @@ $expectedChanges = if ($version -eq '2.2.0') {
 } elseif ($version -eq '2.2.2') {
     @(
         '- Fixed hosted overlay compatibility with TikTok LIVE Studio Link sources.'
+    ) -join "`n"
+} elseif ($version -eq '2.3.0') {
+    @(
+        '- Added death tracking for Hollow Knight: Silksong.'
+        '- Use SoulsTracker to install the tracking plugin.'
+        '- Silksong deaths are recorded per tracked save.'
+        '- Improved Tracker, Overlay, and Settings layouts and access to update results in compact windows.'
+        '- Fixed stale text exports.'
     ) -join "`n"
 } elseif ($version -eq '2.1.2') {
     @(
@@ -119,7 +129,7 @@ $expectedHotfixChanges = @(
     '- Improved Hollow Knight setup and status messages.'
 ) -join "`n"
 $hotfixChangesMatch = [regex]::Match($hotfixNotes, '(?ms)^## Latest changes\s*\r?\n(.*?)(?=^## |\z)')
-$expectedHotfixNotes = "# SoulsTracker v2.2.1`n`n## Compatible games`n`n$expectedList`n`n## Latest changes`n`n$expectedHotfixChanges"
+$expectedHotfixNotes = "# SoulsTracker v2.2.1`n`n## Compatible games`n`n$historicalHollowKnightList`n`n## Latest changes`n`n$expectedHotfixChanges"
 if (-not $hotfixChangesMatch.Success -or $hotfixChangesMatch.Groups[1].Value.Trim().Replace("`r`n", "`n") -cne $expectedHotfixChanges -or
     $hotfixNotes.Trim().Replace("`r`n", "`n") -cne $expectedHotfixNotes) {
     throw 'The local v2.2.1 draft must contain only its concise compatible-games list and latest changes.'

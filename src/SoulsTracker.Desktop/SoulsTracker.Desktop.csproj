@@ -4,6 +4,9 @@
     <Content Include="../../plugins/Soulstracker.DeathTracker/obj/api-12620/api-12620.zip" Condition="Exists('../../plugins/Soulstracker.DeathTracker/obj/api-12620/api-12620.zip')" Link="HollowKnight/api-12620.zip" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/licenses/HOLLOW-KNIGHT-API-12620-NOTICES.txt" Link="HollowKnight/HOLLOW-KNIGHT-API-12620-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../../plugins/Soulstracker.DeathTracker/Soulstracker.DeathTracker.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="../../plugins/Soulstracker.Silksong/Soulstracker.Silksong.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <Content Include="../../plugins/Soulstracker.Silksong/bin/$(Configuration)/netstandard2.1/Soulstracker.Silksong.dll" Link="Silksong/Soulstracker.Silksong.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../../docs/licenses/SILKSONG-TRACKING-DEPENDENCIES.txt" Link="Silksong/SILKSONG-TRACKING-DEPENDENCIES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../plugins/Soulstracker.DeathTracker/bin/$(Configuration)/net472/Soulstracker.DeathTracker.dll" Link="HollowKnight/Soulstracker.DeathTracker.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../../docs/licenses/HOLLOW-KNIGHT-MODDING-API.txt" Link="HollowKnight/HOLLOW-KNIGHT-MODDING-API.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\SoulsTracker.Application\SoulsTracker.Application.csproj" />
@@ -46,7 +49,14 @@
           Outputs="$(IntermediateOutputPath)AppearancePreview.html">
     <Exec Command="node &quot;$(MSBuildProjectDirectory)/../../web_overlay/scripts/build-preview.mjs&quot; &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)AppearancePreview.html&quot;" />
   </Target>
+  <Target Name="RecordSilksongPayloadDigest" BeforeTargets="PrepareResources" DependsOnTargets="ResolveProjectReferences">
+    <GetFileHash Files="../../plugins/Soulstracker.Silksong/bin/$(Configuration)/netstandard2.1/Soulstracker.Silksong.dll" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="SilksongPayloadDigest" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntermediateOutputPath)Silksong.sha256" Lines="@(SilksongPayloadDigest->'%(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
   <ItemGroup>
+    <EmbeddedResource Include="$(IntermediateOutputPath)Silksong.sha256" LogicalName="SoulsTracker.Silksong.sha256" />
     <EmbeddedResource Include="$(IntermediateOutputPath)AppearancePreview.html" LogicalName="SoulsTracker.Desktop.AppearancePreview.html" />
   </ItemGroup>
 </Project>

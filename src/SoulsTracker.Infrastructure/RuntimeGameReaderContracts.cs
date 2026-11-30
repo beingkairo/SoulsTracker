@@ -57,6 +57,10 @@ public sealed record RuntimeGameReadResult
         new(GameId.HollowKnight, observation is null ? RuntimeGameReaderStatus.Unavailable : RuntimeGameReaderStatus.Synced, null)
         { PluginObservation = observation, PluginStatus = status };
 
+    public static RuntimeGameReadResult FromSilksong(PersistentPluginObservation? observation, string status) =>
+        new(GameId.Silksong, observation is null ? RuntimeGameReaderStatus.Unavailable : RuntimeGameReaderStatus.Synced, null)
+        { PluginObservation = observation, PluginStatus = status };
+
     /// <summary>Contains optional setup-only metadata for a validated Wukong save.</summary>
     public BlackMythWukongSaveMetadata? BlackMythWukongSaveMetadata { get; }
 

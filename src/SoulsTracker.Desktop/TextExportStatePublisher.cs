@@ -12,7 +12,8 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
 {
     private RuntimeGameObservation? runtimeObservation;
     private PersistentPluginObservation? pluginObservation;
-    private readonly Channel<(PersistentTrackerState State, long? Total)> writes = Channel.CreateUnbounded<(PersistentTrackerState, long?)>();
+    private readonly Channel<(PersistentTrackerState State, long? Total, bool GameChanged)> writes =
+        Channel.CreateUnbounded<(PersistentTrackerState, long?, bool)>();
     private readonly Task worker;
 
     internal TextExportStatePublisher() => worker = ProcessWritesAsync();
@@ -28,10 +29,10 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
         RuntimeGameObservation? observation = RuntimeObservationFor(notification.State, Volatile.Read(ref runtimeObservation));
         if (observation is null) Volatile.Write(ref runtimeObservation, null);
         PersistentPluginObservation? plugin = Volatile.Read(ref pluginObservation);
-        if (notification.State.SelectedGameId != GameId.HollowKnight || plugin?.SourceIdentity != EffectiveDeathTotalResult.SourceIdentityFor(notification.State))
+        if (GameCatalog.GetRequired(notification.State.SelectedGameId).TrackingMode != GameTrackingMode.PersistentPlugin || plugin?.SourceIdentity != EffectiveDeathTotalResult.SourceIdentityFor(notification.State))
             Volatile.Write(ref pluginObservation, null);
         long? displayedTotal = EffectiveDeathTotalResult.Resolve(notification.State, observation, Volatile.Read(ref pluginObservation)).EffectiveDisplayedTotal;
-        await QueueWrite(notification.State, displayedTotal).ConfigureAwait(false);
+        await QueueWrite(notification.State, displayedTotal, notification.CommandType == TrackerCommandType.SelectGame).ConfigureAwait(false);
     }
 
     internal async void PublishRuntimeObservation(PersistentTrackerState state, RuntimeGameReadResult? result)
@@ -53,13 +54,14 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
             ? observation
             : null;
 
-    private ValueTask QueueWrite(PersistentTrackerState state, long? displayedTotal) => writes.Writer.WriteAsync((state, displayedTotal));
+    private ValueTask QueueWrite(PersistentTrackerState state, long? displayedTotal, bool gameChanged = false) =>
+        writes.Writer.WriteAsync((state, displayedTotal, gameChanged));
 
     private async Task ProcessWritesAsync()
     {
         await foreach (var write in writes.Reader.ReadAllAsync().ConfigureAwait(false))
         {
-            bool succeeded = await WriteAsync(write.State, write.Total).ConfigureAwait(false);
+            bool succeeded = await WriteAsync(write.State, write.Total, write.GameChanged).ConfigureAwait(false);
             WriteCompleted?.Invoke(this, succeeded);
         }
     }
@@ -73,7 +75,7 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
 
     internal static Task<bool> WriteAsync(PersistentTrackerState state) => WriteAsync(state, displayedTotal: null);
 
-    internal static async Task<bool> WriteAsync(PersistentTrackerState state, long? displayedTotal)
+    internal static async Task<bool> WriteAsync(PersistentTrackerState state, long? displayedTotal, bool gameChanged = false)
     {
         displayedTotal ??= EffectiveDeathTotalResult.Resolve(state, observation: null).EffectiveDisplayedTotal;
         TextExportConfiguration config = state.TextExports;
@@ -85,7 +87,7 @@ internal sealed class TextExportStatePublisher : ITrackerStateChangePublisher, I
             succeeded &= await AtomicWriteAsync(config.DeathsPath, $"Total Deaths: {total}").ConfigureAwait(false);
         }
         else if (config.DeathsEnabled && config.DeathsPath is not null &&
-            (state.SelectedGameId == GameId.BlackMythWukong || state.SelectedGameId == GameId.LiesOfP || state.SelectedGameId == GameId.HollowKnight))
+            (gameChanged || state.SelectedGameId == GameId.BlackMythWukong || state.SelectedGameId == GameId.LiesOfP || GameCatalog.GetRequired(state.SelectedGameId).TrackingMode == GameTrackingMode.PersistentPlugin))
         {
             succeeded &= await AtomicWriteAsync(config.DeathsPath, string.Empty).ConfigureAwait(false);
         }

@@ -18,6 +18,7 @@ public static class GameCatalog
         new(GameId.BlackMythWukong, "Black Myth: Wukong", GameUiAvailability.Selectable, GameTrackingMode.GameLifetimeReadOnly, ReaderBindingState.PendingVerification),
         new(GameId.LiesOfP, "Lies of P", GameUiAvailability.Selectable, GameTrackingMode.GameLifetimeReadOnly, ReaderBindingState.PendingVerification),
         new(GameId.HollowKnight, "Hollow Knight", GameUiAvailability.Selectable, GameTrackingMode.PersistentPlugin, ReaderBindingState.PendingVerification),
+        new(GameId.Silksong, "Hollow Knight: Silksong", GameUiAvailability.Selectable, GameTrackingMode.PersistentPlugin, ReaderBindingState.PendingVerification),
     ]);
 
     private static readonly ReadOnlyDictionary<GameId, GameDefinition> DefinitionsById =

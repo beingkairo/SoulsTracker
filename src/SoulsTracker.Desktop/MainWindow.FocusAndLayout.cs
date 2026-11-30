@@ -102,7 +102,7 @@ public partial class MainWindow : Window
         try
         {
             bool docked = ReferenceEquals(LocalAppearancePreview.Parent, DockedPreviewSlot);
-            if (docked) NormalPreviewSlot.Height = 180;
+            if (docked) NormalPreviewSlot.Height = AppearancePreview.NormalHeight;
             // Compare in normal-page coordinates, excluding the offset used to
             // anchor the content when the compact card insets the presenter.
             double bottom = NormalPreviewSection.TranslatePoint(new System.Windows.Point(0, NormalPreviewSection.ActualHeight), content).Y;
@@ -135,7 +135,7 @@ public partial class MainWindow : Window
             else
             {
                 DockedPreviewSlot.Children.Remove(LocalAppearancePreview);
-                LocalAppearancePreview.RowDefinitions[0].Height = new GridLength(180);
+                LocalAppearancePreview.RowDefinitions[0].Height = new GridLength(AppearancePreview.NormalHeight);
                 NormalPreviewSlot.Children.Add(LocalAppearancePreview);
                 NormalPreviewSlot.Height = double.NaN;
                 DockedPreviewCard.Visibility = Visibility.Collapsed;

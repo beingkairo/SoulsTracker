@@ -1,6 +1,10 @@
 # Release preparation
 
-The v2.2.2 release source is pinned to `ad1ecee92c587ec9d5e68746f3a7588f83a333db`, with source tree `e05e147f90f7e00717d889804b8249c2680596a1`. This candidate contains the TikTok LIVE Studio hosted-overlay compatibility fix. Release-control changes are committed separately and pin these immutable identities. Build inputs must match the pinned release source. Release artifact hashes are recorded by the signed preparation run; publication requires approval of that run, artifact, and manifest hash.
+The release workflow pins the application source separately from the workflow commit. Signed preparation records both identities and the artifact hashes.
+
+## Silksong distribution
+
+Both Windows packages include the Silksong tracking DLL and dependency notices. The desktop assembly embeds the expected plugin SHA-256. The build verifies pinned reference archives without including loader or game files in the distribution. On vanilla game installations, the desktop app fetches and verifies the pinned loader from its publisher. See [Silksong tracking](SILKSONG.md).
 
 ## Hollow Knight build input
 
@@ -8,7 +12,7 @@ Release packaging requires the verified API v78 ZIP. Its SHA-256 is `61d285874ec
 
 The reproducible recipe is `eng/Build-HollowKnightApi12620.ps1`. It requires the hash-pinned clean Steam managed references, .NET SDK 10.0.301, the pinned upstream source archive and locked, signature-verified NuGet packages. It reads the references and writes generated build outputs. Keep proprietary references out of source control and public build artifacts.
 
-CI retrieves the verified prebuilt ZIP and sanitized receipt from unpublished input draft `444814994`, pinned to archive asset `745462808` and receipt asset `745462807`. `scripts/get_hollow_knight_input.py` uses the Actions token through GitHub CLI, verifies repository ownership, unpublished state, exact asset metadata, downloaded hashes, receipt provenance, source recipe/locks and all 21 components. It requires a fresh runner input directory and rejects every discrepancy before building. Global permissions remain read-only; the input probe and preparation jobs require job-scoped Contents(write) for GitHub draft access. Checkout credentials are not persisted. `action=probe-input` tests the same binary retrieval without building, signing or uploading artifacts.
+CI uses `scripts/get_hollow_knight_input.py` to verify the pinned archive, receipt, and component hashes before building. `action=probe-input` exercises input verification without building or uploading artifacts.
 
 The release manifest and signed predicate record the consumed asset identities, hashes and complete sanitized build receipt. CI consumes the verified locally reproduced API package; it does not rebuild that package. A local checksum or build receipt does not itself constitute signed CI provenance. API source and dependency licenses do not replace the original terms covering game-owned assemblies.
 
