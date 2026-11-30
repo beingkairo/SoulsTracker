@@ -86,6 +86,9 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             Type baseEventData = AccessTools.TypeByName("UnityEngine.EventSystems.BaseEventData")
                 ?? throw new MissingMemberException("Silksong save-menu event data is unavailable.");
             Patch(saveSlotButton, "OnSubmit", [baseEventData], prefix: nameof(StartingSelection));
+            // Confirmation yields for the menu fade before the slot write is attempted.
+            Type restoreButton = typeof(GameManager).Assembly.GetType("UnityEngine.UI.RestoreSaveButton", throwOnError: true)!;
+            Patch(restoreButton, "RestoreSaveConfirmYes", Type.EmptyTypes, prefix: nameof(StartingSelection));
             Patch(saveSlotButton, "OverrideSaveData", [typeof(RestorePointData)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "ClearSaveFile", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
             Patch(typeof(GameManager), "SetLoadedGameData", [typeof(string), typeof(int)], prefix: nameof(BeginNativeLoad), finalizer: nameof(EndNativeLoad));
