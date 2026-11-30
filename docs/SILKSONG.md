@@ -5,12 +5,19 @@ SoulsTracker supports the Windows Steam edition of Hollow Knight: Silksong
 tracker. The app looks in Steam's library folders. Use **Choose Directory**
 if Steam discovery does not find the right folder.
 
-Install BepInExPack for Silksong 1.0.3 from its publisher, close the game,
-then refresh the selected folder and choose **Install Death Tracking**.
-SoulsTracker installs its own plugin only. It does not install or remove
-BepInEx, adjust Steam settings, or replace game files. Open a save to start
-tracking. Deaths before the plugin was installed are not imported. The
-plugin continues to record while the desktop app is closed.
+Close Silksong and choose **Install Death Tracking**. SoulsTracker reuses a
+compatible BepInEx installation or downloads the pinned BepInExPack for
+Silksong 1.0.3 directly from Thunderstore and installs the required Windows
+files and tracking plugin. Initial setup on a vanilla installation requires
+an internet connection. Existing incompatible, incomplete, or disabled
+loader files are preserved; restore a compatible setup or select a clean
+supported installation. Open a save to start tracking. Deaths before setup
+are not imported. Tracking continues while the desktop app is closed.
+
+If setup is interrupted, close Silksong and select **Install Death Tracking**
+again to finish. SoulsTracker verifies pending files before resuming and
+never replaces conflicting files. A verified local download may be reused
+for later setup without an internet connection.
 
 The count includes accepted lethal player deaths. Nonfatal damage,
 ordinary hazard recovery, and nonlethal memory failures do not count.

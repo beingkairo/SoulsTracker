@@ -11,6 +11,57 @@ public sealed class SilksongPluginInstallerTests : IDisposable
     private static readonly string TrustedDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("first-party payload")));
 
     [Fact]
+    public void MissingLoaderPlansManagedSetupInsteadOfManualInstallation()
+    {
+        Directory.CreateDirectory(root);
+        string payload = Path.Combine(root, "payload.dll");
+        File.WriteAllText(payload, "first-party payload");
+        var installer = new SilksongPluginInstaller(payload, TrustedDigest,
+            static p => new(p, "1.0.30000", true, false), static () => false, Path.Combine(root, "identities"));
+
+        IOException error = Assert.Throws<IOException>(() => installer.Install(root));
+
+        Assert.DoesNotContain("first", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(Path.Combine(root, "BepInEx")));
+    }
+
+    [Fact]
+    public void VanillaSetupRejectsUnverifiedArchiveBeforeTouchingGameOrIdentity()
+    {
+        Directory.CreateDirectory(root);
+        string payload = Path.Combine(root, "payload.dll");
+        File.WriteAllText(payload, "first-party payload");
+        string game = Path.Combine(root, "game");
+        Directory.CreateDirectory(game);
+        string identityRoot = Path.Combine(root, "identities");
+        int downloads = 0;
+        var installer = new SilksongPluginInstaller(payload, TrustedDigest,
+            static p => new(p, "1.0.30000", true, false) { CanInstallLoader = true }, static () => false, identityRoot,
+            () => { downloads++; return [0, 1, 2]; });
+
+        IOException error = Assert.Throws<IOException>(() => installer.Install(game));
+
+        Assert.Contains("did not match", error.Message, StringComparison.Ordinal);
+        Assert.Equal(1, downloads);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(game));
+        Assert.False(Directory.Exists(identityRoot));
+    }
+
+    [Fact]
+    public void InterruptedSetupDoesNotExposeStagedPluginAsInstalled()
+    {
+        Directory.CreateDirectory(root);
+        string payload = Path.Combine(root, "payload.dll");
+        File.WriteAllText(payload, "first-party payload");
+        string game = Path.Combine(root, "game");
+        var installer = CreateInstaller(payload);
+        _ = installer.Install(game);
+        Directory.CreateDirectory(Path.Combine(game, ".soulstracker-loader-setup"));
+
+        Assert.Null(SilksongPluginInstaller.ReadInstalledIdentity(game, Path.Combine(root, "identities")));
+    }
+
+    [Fact]
     public void RemovalRefusesUnexpectedFilesAndLeavesOtherModsIntact()
     {
         string game = Path.Combine(root, "game");

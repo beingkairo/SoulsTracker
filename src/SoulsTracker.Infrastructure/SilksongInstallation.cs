@@ -7,7 +7,11 @@ using Microsoft.Win32;
 
 namespace SoulsTracker.Infrastructure;
 
-public sealed record SilksongInstallation(string Directory, string Version, bool Supported, bool HasSupportedLoader);
+public sealed record SilksongInstallation(string Directory, string Version, bool Supported, bool HasSupportedLoader)
+{
+    public bool CanInstallLoader { get; init; }
+    public bool HasPendingLoaderSetup { get; init; }
+}
 
 /// <summary>Identifies the verified Windows Steam build without loading game code.</summary>
 public static partial class SilksongInstallDiscovery
@@ -18,7 +22,8 @@ public static partial class SilksongInstallDiscovery
     private const string GameHash = "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB";
     private const string ExeHash = "5957B04989DE6E242938F5EE0FC745A5B1AF42DA8CCA44B0E6F8DAF30D836496";
     private const string SteamApiHash = "1ADD7F151FA644870A735AE86E68D1F019F296130D8E7C0A7ED3ECC7482DCCBC";
-    private static readonly (string Name, string Sha256)[] LoaderCore =
+    internal const string LoaderProxyHash = "C8D4F45CA81979ACDA889AAA1B4334E010B70E4C3960B15D323D2829AB424257";
+    internal static readonly (string Name, string Sha256)[] LoaderCore =
     [
         ("0Harmony.dll", "1A21CC03424FC82C3DD1346905D16494536B9595AE4162228D99FB7C285C1031"),
         ("0Harmony20.dll", "BBF97A2DCA0298D9E27C1F0E2D5C2F96ECC1AE30AAA821DDEC7B948A9F878AE3"),
@@ -80,7 +85,13 @@ public static partial class SilksongInstallDiscovery
             if (version is null) return null;
             string steamLibrary = Path.Combine(directory, ProcessName + "_Data", "Plugins", "x86_64", "steam_api64.dll");
             bool supported = version == Version && MatchesHash(exe, ExeHash) && MatchesHash(assembly, GameHash) && MatchesHash(steamLibrary, SteamApiHash);
-            return new(directory, version, supported, supported && HasLoader(directory));
+            string pending = Path.Combine(directory, SilksongPluginInstaller.PendingLoaderDirectory);
+            HollowKnightInstallDiscovery.EnsureSafePath(pending);
+            return new(directory, version, supported, supported && HasLoader(directory))
+            {
+                CanInstallLoader = supported && HasNoLoaderFiles(directory),
+                HasPendingLoaderSetup = supported && System.IO.Directory.Exists(pending),
+            };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or BadImageFormatException or InvalidOperationException or NotSupportedException)
         { return null; }
@@ -113,8 +124,22 @@ public static partial class SilksongInstallDiscovery
         string config = Path.Combine(path, "doorstop_config.ini");
         HollowKnightInstallDiscovery.EnsureSafePath(config);
         return new FileInfo(config) is { Exists: true, Length: <= 16384 } && DoorstopEnabled(File.ReadAllText(config)) &&
-            MatchesHash(Path.Combine(path, "winhttp.dll"), "C8D4F45CA81979ACDA889AAA1B4334E010B70E4C3960B15D323D2829AB424257") &&
+            MatchesHash(Path.Combine(path, "winhttp.dll"), LoaderProxyHash) &&
             LoaderCore.All(file => MatchesHash(Path.Combine(path, "BepInEx", "core", file.Name), file.Sha256));
+    }
+
+    internal static bool HasNoLoaderFiles(string directory)
+    {
+        string appId = Path.Combine(directory, "steam_appid.txt");
+        HollowKnightInstallDiscovery.EnsureSafePath(appId);
+        if (System.IO.Directory.Exists(appId) || (File.Exists(appId) && !MatchesHash(appId, SilksongLoaderPackage.SteamAppIdHash))) return false;
+        foreach (string name in new[] { "BepInEx", "winhttp.dll", "doorstop_config.ini", ".doorstop_version", "version.dll", "dinput8.dll", "MelonLoader" })
+        {
+            string path = Path.Combine(directory, name);
+            HollowKnightInstallDiscovery.EnsureSafePath(path);
+            if (File.Exists(path) || System.IO.Directory.Exists(path)) return false;
+        }
+        return true;
     }
 
     internal static bool DoorstopEnabled(string configuration)

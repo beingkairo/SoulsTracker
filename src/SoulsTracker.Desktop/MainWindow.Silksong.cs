@@ -18,7 +18,7 @@ public partial class MainWindow
     private async void InstallSilksong_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is DesktopTrackerViewModel vm && System.Windows.MessageBox.Show(this,
-            "Install the SoulsTracker plugin in the selected Silksong folder? Close Silksong first. BepInEx and other mods will be left in place.",
+            "Install death tracking in the selected Silksong folder? Close Silksong first. SoulsTracker installs the required loader if it is missing and leaves existing mods in place.",
             "Install Death Tracking", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             await vm.ChangeSilksongSetupAsync(true);
     }

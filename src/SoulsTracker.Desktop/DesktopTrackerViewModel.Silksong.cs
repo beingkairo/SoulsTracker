@@ -19,14 +19,16 @@ public sealed partial class DesktopTrackerViewModel
     public bool CanConfigureSilksong => ControlsEnabled && !silksongSetupPending;
     public bool IsSilksongInstalled => IsSilksongSelected && state?.Silksong.InstallationId is not null;
     public bool IsSilksongInstallVisible => !IsSilksongInstalled;
-    public bool CanInstallSilksong => CanConfigureSilksong && !IsSilksongInstalled && inspectedSilksong is { Supported: true, HasSupportedLoader: true } game &&
+    public bool CanInstallSilksong => CanConfigureSilksong && !IsSilksongInstalled && inspectedSilksong is { Supported: true } game &&
+        (game.HasSupportedLoader || game.CanInstallLoader || game.HasPendingLoaderSetup) &&
         PathsEqual(game.Directory, SilksongGameDirectory);
     public bool CanRemoveSilksong => CanConfigureSilksong && IsSilksongInstalled;
     public string SilksongSetupStatus => silksongSetupMessage ?? (silksongSetupPending ? "Checking Silksong setup..." :
         SilksongGameDirectory is null ? "Choose the Silksong game folder." :
         inspectedSilksong is null ? "The selected folder is unavailable." :
         !inspectedSilksong.Supported ? $"This Silksong build ({inspectedSilksong.Version}) is unsupported." :
-        !inspectedSilksong.HasSupportedLoader ? "Install BepInExPack for Silksong 1.0.3 first, then refresh." :
+        inspectedSilksong.HasPendingLoaderSetup ? "Setup was interrupted. Close Silksong and choose Install Death Tracking to resume." :
+        !inspectedSilksong.HasSupportedLoader && !inspectedSilksong.CanInstallLoader ? "Existing Silksong loader files are incompatible, incomplete, or disabled. They were left unchanged." :
         IsSilksongInstalled ? pluginStatus ?? "Open a save in Silksong to start tracking." : "Death tracking is not installed.");
 
     private PersistentPluginObservation? CurrentSilksongObservation => IsSilksongInstalled && state is not null && pluginObservation is { } value &&
@@ -94,7 +96,7 @@ public sealed partial class DesktopTrackerViewModel
         if (!(install ? CanInstallSilksong : CanRemoveSilksong) || SilksongGameDirectory is not { } directory) return;
         Guid? previous = state?.Silksong.InstallationId;
         silksongSetupPending = true;
-        silksongSetupMessage = null;
+        silksongSetupMessage = install ? "Installing Silksong death tracking..." : "Removing Silksong death tracking...";
         NotifySilksong();
         try
         {
@@ -106,13 +108,17 @@ public sealed partial class DesktopTrackerViewModel
                 return (Guid?)null;
             });
             await SubmitAsync(new UpdateSilksongConfigurationCommand(new(directory, result)), CancellationToken.None);
+            inspectedSilksong = await Task.Run(() => SilksongInstallDiscovery.Inspect(directory));
             if (state?.Silksong.InstallationId == result)
                 silksongSetupMessage = install ? "Installed. Restart Silksong and open a save." : "Death tracking removed. Saved totals were retained.";
             else
                 silksongSetupMessage = "The game folder changed, but SoulsTracker could not save the setup. Refresh to read the installation again.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
-        { silksongSetupMessage = error.Message; }
+        {
+            inspectedSilksong = await Task.Run(() => SilksongInstallDiscovery.Inspect(directory));
+            silksongSetupMessage = error.Message;
+        }
         finally
         {
             silksongSetupPending = false;
