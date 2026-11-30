@@ -55,10 +55,16 @@ public sealed class SilksongPluginInstallerTests : IDisposable
         File.WriteAllText(payload, "first-party payload");
         string game = Path.Combine(root, "game");
         var installer = CreateInstaller(payload);
-        _ = installer.Install(game);
+        Guid id = installer.Install(game);
+        File.WriteAllText(Path.Combine(game, "winhttp.dll"), "already moved proxy fixture");
         Directory.CreateDirectory(Path.Combine(game, ".soulstracker-loader-setup"));
 
         Assert.Null(SilksongPluginInstaller.ReadInstalledIdentity(game, Path.Combine(root, "identities")));
+        Assert.Throws<IOException>(() => Soulstracker.Silksong.InstallationIdentityPath.RequireCompletedSetup(game));
+
+        Directory.Delete(Path.Combine(game, ".soulstracker-loader-setup"));
+        Soulstracker.Silksong.InstallationIdentityPath.RequireCompletedSetup(game);
+        Assert.Equal(id, SilksongPluginInstaller.ReadInstalledIdentity(game, Path.Combine(root, "identities")));
     }
 
     [Fact]

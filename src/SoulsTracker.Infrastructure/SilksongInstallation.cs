@@ -133,13 +133,24 @@ public static partial class SilksongInstallDiscovery
         string appId = Path.Combine(directory, "steam_appid.txt");
         HollowKnightInstallDiscovery.EnsureSafePath(appId);
         if (System.IO.Directory.Exists(appId) || (File.Exists(appId) && !MatchesHash(appId, SilksongLoaderPackage.SteamAppIdHash))) return false;
-        foreach (string name in new[] { "BepInEx", "winhttp.dll", "doorstop_config.ini", ".doorstop_version", "version.dll", "dinput8.dll", "MelonLoader" })
+        foreach (string name in new[] { "BepInEx", "winhttp.dll", "doorstop_config.ini", ".doorstop_version" })
         {
             string path = Path.Combine(directory, name);
             HollowKnightInstallDiscovery.EnsureSafePath(path);
             if (File.Exists(path) || System.IO.Directory.Exists(path)) return false;
         }
-        return true;
+        return !HasAlternateLoader(directory);
+    }
+
+    internal static bool HasAlternateLoader(string directory)
+    {
+        foreach (string name in new[] { "version.dll", "dinput8.dll", "MelonLoader" })
+        {
+            string path = Path.Combine(directory, name);
+            HollowKnightInstallDiscovery.EnsureSafePath(path);
+            if (File.Exists(path) || System.IO.Directory.Exists(path)) return true;
+        }
+        return false;
     }
 
     internal static bool DoorstopEnabled(string configuration)

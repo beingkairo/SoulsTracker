@@ -7,6 +7,17 @@ namespace Soulstracker.Silksong;
 
 internal static class InstallationIdentityPath
 {
+    internal const string PendingLoaderDirectory = ".soulstracker-loader-setup";
+
+    internal static void RequireCompletedSetup(string gameDirectory)
+    {
+        string pending = Path.Combine(gameDirectory, PendingLoaderDirectory);
+        try { _ = File.GetAttributes(pending); }
+        catch (FileNotFoundException) { return; }
+        catch (DirectoryNotFoundException) { return; }
+        throw new IOException("Silksong tracking setup is incomplete. Finish it in SoulsTracker, then restart Silksong.");
+    }
+
     internal static string DefaultRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SoulsTracker", "SilksongInstallations");
 

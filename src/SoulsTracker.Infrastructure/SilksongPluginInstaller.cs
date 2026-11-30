@@ -10,7 +10,7 @@ public sealed class SilksongPluginInstaller
     internal const string PluginDirectory = "SoulsTracker.Silksong";
     internal const string PayloadName = "Soulstracker.Silksong.dll";
     internal const string IdentityName = "installation.id";
-    internal const string PendingLoaderDirectory = ".soulstracker-loader-setup";
+    internal const string PendingLoaderDirectory = InstallationIdentityPath.PendingLoaderDirectory;
     private const string PayloadHashName = "payload.sha256";
     private static readonly string[] LoaderMoveOrder = ["BepInEx", "doorstop_config.ini", ".doorstop_version", "steam_appid.txt", "winhttp.dll"];
     private readonly string payload;
@@ -127,6 +127,7 @@ public sealed class SilksongPluginInstaller
 
     private Guid CompleteLoaderSetupCore(string directory, string pending, Guid id)
     {
+        RequireNoAlternateLoader(directory);
         // A published pending directory contains a complete validated transaction before the first move.
         // Each atomic, non-overwriting move can be detected after a restart. The proxy goes last.
         var remaining = Directory.EnumerateFileSystemEntries(pending).Take(6).Select(Path.GetFileName).ToArray();
@@ -166,6 +167,7 @@ public sealed class SilksongPluginInstaller
         foreach (string name in LoaderMoveOrder)
         {
             RequireClosed();
+            if (name == "winhttp.dll") RequireNoAlternateLoader(directory);
             string from = Path.Combine(pending, name);
             string to = Path.Combine(directory, name);
             HollowKnightInstallDiscovery.EnsureSafePath(from);
@@ -203,6 +205,12 @@ public sealed class SilksongPluginInstaller
         }
         Directory.Delete(pending);
         return id;
+    }
+
+    private static void RequireNoAlternateLoader(string directory)
+    {
+        if (SilksongInstallDiscovery.HasAlternateLoader(directory))
+            throw new IOException("An alternate loader appeared during Silksong setup. Its files were left unchanged and setup cannot resume alongside it.");
     }
 
     private void RestoreStagedMoves(string directory, string pending, List<string> moved, Guid id)
@@ -284,9 +292,7 @@ public sealed class SilksongPluginInstaller
     {
         try
         {
-            string pending = Path.Combine(Path.GetFullPath(directory), PendingLoaderDirectory);
-            HollowKnightInstallDiscovery.EnsureSafePath(pending);
-            if (Directory.Exists(pending)) return null;
+            InstallationIdentityPath.RequireCompletedSetup(Path.GetFullPath(directory));
             string path = PluginPath(directory);
             Guid id = ReadIdentity(Path.Combine(path, IdentityName));
             CheckOwned(path, id);

@@ -56,6 +56,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
             {
                 string gameDirectory = Path.GetDirectoryName(process.MainModule?.FileName)
                     ?? throw new IOException("Silksong executable path unavailable.");
+                InstallationIdentityPath.RequireCompletedSetup(gameDirectory);
                 string binding = InstallationIdentityPath.ForDirectory(InstallationIdentityPath.DefaultRoot, gameDirectory);
                 RequireUnlinked(binding);
                 if (new FileInfo(binding).Length != 36 || File.ReadAllText(binding) != installation.ToString("D"))
