@@ -13,7 +13,7 @@ for (const titleIconMode of ["off", "prefixSkull", "skullOnly"]) for (const font
     const appearance = { ...corpus.valid[4].appearance, enabled: true, title: "Deaths", titleIconMode, fontFamily: "Arial", fontSize,
       textColor: "#FF0000", textOpacity: 100, iconColor: "#00FF00", backgroundColor: "#0000FF", backgroundOpacity: 100,
       padding: 12, cornerRadius: 0, outlineEnabled: false, shadowEnabled: false };
-    await page.evaluate(({ appearance, skull }) => (window as any).renderHosted(document.querySelector("main"), { value: "123" }, appearance, skull), { appearance, skull });
+    await page.evaluate(({ appearance, skull }) => (window as any).renderHosted(document.querySelector("main"), { revision: "0", value: "123", availability: "available" }, appearance, skull), { appearance, skull });
     const geometry = await page.locator("h1").evaluate(node => {
       const image = node.querySelector("img");
       const range = document.createRange(); range.selectNodeContents(node.lastChild!);

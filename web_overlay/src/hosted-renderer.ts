@@ -57,7 +57,7 @@ export function renderHosted(target: HTMLElement, death: HostedDeath | null, app
     }
     return Promise.resolve();
   }
-  const value = death?.value ?? "0";
+  const value = death?.availability === "available" ? death.value ?? "Unavailable" : "Unavailable";
   const hasHeading = appearance.title.trim().length > 0 || appearance.titleIconMode === "skullOnly";
   if (hasHeading) {
     const title = document.createElement("h1"); title.className = "overlay-heading";
