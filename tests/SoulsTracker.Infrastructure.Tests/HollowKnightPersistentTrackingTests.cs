@@ -109,6 +109,36 @@ public sealed class HollowKnightPersistentTrackingTests : IDisposable
         Assert.Null(Read(true).PluginObservation);
     }
 
+    [Fact]
+    public async Task ExpiredHeartbeatDoesNotChangeSavedTotalAndSameRunRecovers()
+    {
+        Guid run = Guid.NewGuid();
+        Store.Commit(new(installation, run, 1, 42, 43, DateTime.UtcNow.Ticks));
+        Store.WriteStatus(installation, 123, 456, true);
+        string folder = Path.Combine(root, "records", installation.ToString("D"));
+        string path = Path.Combine(folder, run.ToString("D") + ".record");
+        string savedRecord = File.ReadAllText(path);
+        long heartbeatTicks = long.Parse(File.ReadAllLines(Path.Combine(folder, "tracking.status"))[4], System.Globalization.CultureInfo.InvariantCulture);
+        DateTimeOffset now = new(heartbeatTicks, TimeSpan.Zero);
+        var reader = new HollowKnightRecordReader(Path.Combine(root, "records"), () => true, (pid, started) => pid == 123 && started == 456, () => now);
+        reader.Configure(new(Game, installation));
+        Assert.Equal(42, (await reader.ReadAsync(CancellationToken.None))!.PluginObservation!.Total);
+
+        now = now.AddSeconds(12);
+        var expired = (await reader.ReadAsync(CancellationToken.None))!;
+        Assert.Null(expired.PluginObservation);
+        Assert.Equal("Tracking unavailable", expired.PluginStatus);
+        Assert.Equal(savedRecord, File.ReadAllText(path));
+
+        Store.WriteStatus(installation, 123, 456, true);
+        now = new(long.Parse(File.ReadAllLines(Path.Combine(folder, "tracking.status"))[4], System.Globalization.CultureInfo.InvariantCulture), TimeSpan.Zero);
+        var recovered = (await reader.ReadAsync(CancellationToken.None))!.PluginObservation!;
+        Assert.Equal(run, recovered.RunId);
+        Assert.Equal(42, recovered.Total);
+        Assert.Equal(43, recovered.Revision);
+        Assert.Equal(savedRecord, File.ReadAllText(path));
+    }
+
     [Theory]
     [InlineData(true, false)]
     [InlineData(true, true)]

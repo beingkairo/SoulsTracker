@@ -17,7 +17,7 @@ async function boot(page: Page) {
 }
 async function render(page: Page, a: object, value = "9", status = "live") {
   await page.evaluate(async ({ a, value, status, skull }) => {
-    await (window as any).renderHosted(document.querySelector("main"), { value }, a, skull, status);
+    await (window as any).renderHosted(document.querySelector("main"), { revision: "0", value, availability: "available" }, a, skull, status);
   }, { a, value, status, skull });
 }
 
@@ -52,7 +52,7 @@ for (const mode of ["off", "prefixSkull", "skullOnly", "blank"]) {
           return { text: panel.textContent, x: r.x, y: r.y, width: r.width, height: r.height,
             transform: panel.style.transform, aligned: content.style.marginLeft };
         };
-        const ready = (window as any).renderHosted(target, { value }, a, skull);
+        const ready = (window as any).renderHosted(target, { revision: "0", value, availability: "available" }, a, skull);
         const frames = [];
         for (let i = 0; i < 8; i++) { await new Promise(requestAnimationFrame); frames.push(sample()); }
         await ready;
@@ -117,7 +117,7 @@ for (const superseding of ["open", "disabled", "live", "clear"]) {
     await page.evaluate(({ a, skull }) => {
       Object.defineProperty(HTMLImageElement.prototype, "complete", { configurable: true, get: () => false });
       HTMLImageElement.prototype.decode = () => new Promise<void>(resolve => { (window as any).releaseImage = resolve; });
-      (window as any).pendingRender = (window as any).renderHosted(document.querySelector("main"), { value: "10" },
+      (window as any).pendingRender = (window as any).renderHosted(document.querySelector("main"), { revision: "0", value: "10", availability: "available" },
         { ...a, titleIconMode: "prefixSkull" }, skull);
     }, { a: appearance, skull });
     await page.evaluate(() => new Promise(requestAnimationFrame));
