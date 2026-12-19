@@ -20,3 +20,20 @@ The override must be an absolute folder path and cannot be the normal SoulsTrack
 The WebView environment variable keeps the embedded preview profile separate for this run. The data root does not redirect online services: use a fresh directory for local smoke tests, and use controlled test responses for hosted pairing and update checks.
 
 To reset the development instance, close it and delete the folder chosen for `$developmentDataRoot`. Do not use `--data-root` for normal use or release builds; without it, SoulsTracker keeps its normal installed-app behavior.
+
+## Silksong installer regression fixtures
+
+The interrupted-upgrade cases need two unmodified, read-only inputs: the
+`Silksong/Soulstracker.Silksong.dll` from the released v2.3.0 portable package,
+and the pinned `silksong_modding-BepInExPack_Silksong-1.0.3.zip` (also available
+as `loader.zip` in the plugin project's build reference cache). Set the input
+paths and run the installer tests from the repository root:
+
+```powershell
+$env:SOULSTRACKER_TEST_SILKSONG_V230_PAYLOAD = 'C:\fixtures\v2.3.0\Silksong\Soulstracker.Silksong.dll'
+$env:SOULSTRACKER_TEST_SILKSONG_LOADER_ZIP = 'C:\fixtures\loader.zip'
+dotnet test tests/SoulsTracker.Infrastructure.Tests/SoulsTracker.Infrastructure.Tests.csproj -c Release --filter FullyQualifiedName~SilksongPluginInstallerTests
+```
+
+Without those inputs the released-payload cases are skipped. The tests use
+temporary directories and do not launch or require the game.

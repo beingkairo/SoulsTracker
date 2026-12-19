@@ -28,7 +28,7 @@ A simple death counter for supported games.
 
 For Hollow Knight, select the game, choose its folder and click **Install Death Tracking**. Counts are tracked per save even when SoulsTracker is closed. See [Hollow Knight tracking](docs/HOLLOW-KNIGHT.md) for compatible versions and setup details.
 
-Silksong supports Windows Steam version 1.0.30000 (build 22479045). Select Silksong and click **Install Death Tracking**. SoulsTracker installs the tracking plugin and downloads the required loader if it is missing. See [Silksong tracking](docs/SILKSONG.md) for setup and recovery.
+Silksong tracking targets Windows Steam builds 1.0.30000 (22479045) and 1.1.33404 (27374781). Select Silksong and click **Install Death Tracking**. SoulsTracker installs the tracking plugin and downloads the required loader if it is missing. See [Silksong tracking](docs/SILKSONG.md) for setup, upgrades, and recovery.
 
 ## Getting started
 

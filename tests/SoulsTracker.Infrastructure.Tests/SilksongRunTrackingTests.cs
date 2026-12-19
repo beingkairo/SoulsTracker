@@ -10,6 +10,46 @@ public sealed class SilksongRunTrackingTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
 
     [Fact]
+    public void OwnedStartupInvalidatesSavedReceiptBeforeARegistrationFailureAndReleasesLease()
+    {
+        Guid installation = Guid.NewGuid();
+        Guid run = Guid.NewGuid();
+        string records = Path.Combine(root, installation.ToString("D"));
+        string writer = Path.Combine(records, "writer.lock");
+        var store = new RecordStore(records, DeathRecordGame.Silksong);
+        var tracking = new SilksongRunTracking(store, installation);
+        var reader = new SilksongRecordReader(root, () => false, (_, _, _) => false, () => DateTimeOffset.UtcNow);
+        long started = DateTime.UtcNow.Ticks;
+        tracking.Open(run, 1, true);
+        tracking.AcceptedDeath();
+        tracking.Close(retainForShutdown: true);
+        tracking.PublishShutdown(42, started);
+        Assert.Equal(run, reader.Read(root, installation).Record?.Run);
+
+        // A competing startup cannot invalidate another writer's receipt.
+        using (File.Open(writer, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.ThrowsAny<IOException>(() => SilksongOwnedStartup.Initialize(records, installation, 43, started,
+                () => Assert.Fail("Startup ran without the writer lease.")));
+            Assert.Equal(run, reader.Read(root, installation).Record?.Run);
+        }
+
+        // Synthetic registration failure; the lease and saved-receipt readback are real.
+        var failure = new InvalidOperationException("synthetic registration failure");
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(() =>
+            SilksongOwnedStartup.Initialize(records, installation, 43, started, () =>
+            {
+                Assert.Null(reader.Read(root, installation).Record);
+                Assert.ThrowsAny<IOException>(() => File.Open(writer, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose());
+                throw failure;
+            })));
+
+        using var reacquired = File.Open(writer, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        Assert.Null(reader.Read(root, installation).Record);
+        Assert.Equal(1, store.Load(run)?.Total);
+    }
+
+    [Fact]
     public void FailedNativeLoadDoesNotPublishPreviousRunOnOrderlyQuit()
     {
         Guid installation = Guid.NewGuid();

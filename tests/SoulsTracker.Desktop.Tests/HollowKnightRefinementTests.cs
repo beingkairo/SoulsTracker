@@ -289,6 +289,14 @@ public sealed class HollowKnightRefinementTests
         await vm.InitializeAsync();
         await vm.DiscoverHollowKnightAsync();
         vm.ApplyRuntimeReaderResult(fixture.Read(repository.State, 0));
+        var originalInspector = vm.HollowKnightDirectoryInspector;
+        var inspections = new List<Task>();
+        vm.HollowKnightDirectoryInspector = directory =>
+        {
+            var inspection = originalInspector(directory);
+            inspections.Add(inspection);
+            return inspection;
+        };
         var window = new MainWindow { DataContext = vm, ShowInTaskbar = false };
         try
         {
@@ -361,7 +369,12 @@ public sealed class HollowKnightRefinementTests
             Assert.Equal(0, repository.State.HollowKnight.DeathAdjustments.Get(fixture.Installation, fixture.Run));
             Assert.Empty(controlChanges);
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+            // Initial selection binding can start another inspection. Join its reads before deleting the fixture.
+            await Task.WhenAll(inspections);
+        }
     });
 
     [Fact]

@@ -27,6 +27,7 @@
     <Compile Include="../../plugins/Soulstracker.Silksong/DeathObservation.cs" Link="Silksong/DeathObservation.cs" />
     <Compile Include="../../plugins/Soulstracker.Silksong/SaveRunIdentity.cs" Link="Silksong/SaveRunIdentity.cs" />
     <Compile Include="../../plugins/Soulstracker.Silksong/SilksongRunTracking.cs" Link="Silksong/SilksongRunTracking.cs" />
+    <Compile Include="../../plugins/Soulstracker.Silksong/SilksongHookContract.cs" Link="Silksong/SilksongHookContract.cs" />
   </ItemGroup>
 
 </Project>
