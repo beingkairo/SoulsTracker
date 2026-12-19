@@ -9,6 +9,7 @@
     <Compile Include="../../plugins/Soulstracker.DeathTracker/SaveTrackingLifecycle.cs" Link="HollowKnight/SaveTrackingLifecycle.cs" />
     <EmbeddedResource Include="HollowKnightApiV77.json" />
     <Compile Include="../../plugins/Soulstracker.Silksong/InstallationIdentityPath.cs" Link="Silksong/InstallationIdentityPath.cs" />
+    <Compile Include="../../plugins/Soulstracker.Silksong/SilksongCompatibility.cs" Link="Silksong/SilksongCompatibility.cs" />
     <ProjectReference Include="..\SoulsTracker.Domain\SoulsTracker.Domain.csproj" />
     <ProjectReference Include="..\SoulsTracker.Application\SoulsTracker.Application.csproj" />
   </ItemGroup>

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using BepInEx;
@@ -19,15 +20,13 @@ namespace Soulstracker.Silksong;
 public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 {
     internal const string PluginId = "com.soulstracker.silksong";
-    private const string GameVersion = "1.0.30000";
     private static SilksongTrackerPlugin? instance;
     [ThreadStatic]
     private static (string Json, int Slot)? nativeLoad;
     private readonly object gate = new();
-    private FieldInfo heroState = null!;
-    private FieldInfo deadState = null!;
-    private MethodInfo isMemory = null!;
+    private SilksongHookContract contract = null!;
     private Harmony? patches;
+    private bool sceneSubscribed;
     private SilksongRunTracking tracking = null!;
     private RecordStore store = null!;
     private Guid installation;
@@ -44,61 +43,41 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
     {
         try
         {
-            if (!Equals(AccessTools.Field(typeof(Constants), "GAME_VERSION")?.GetRawConstantValue(), GameVersion) ||
-                typeof(BaseUnityPlugin).Assembly.GetName().Version != new Version(5, 4, 23, 4))
-                throw new NotSupportedException("Unsupported Silksong or BepInEx version.");
-            string directory = Path.GetDirectoryName(typeof(SilksongTrackerPlugin).Assembly.Location)!;
-            string idPath = Path.Combine(directory, "installation.id");
-            RequireUnlinked(idPath);
+            if (instance is not null) throw new InvalidOperationException("Silksong tracking is already initialized.");
+            using var process = Process.GetCurrentProcess();
+            string executable = process.MainModule?.FileName ?? throw new IOException("Silksong executable path unavailable.");
+            if (!string.Equals(Path.GetFileName(executable), SilksongCompatibility.Executable, StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("Unsupported Silksong executable path.");
+            SilksongCompatibility.RequireUnlinked(executable);
+            string gameDirectory = Path.GetDirectoryName(executable)!;
+            string pluginPath = typeof(SilksongTrackerPlugin).Assembly.Location;
+            string pluginDirectory = Path.Combine(gameDirectory, "BepInEx", "plugins", "SoulsTracker.Silksong");
+            if (!string.Equals(pluginPath, Path.Combine(pluginDirectory, "Soulstracker.Silksong.dll"), StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Silksong tracking is not loaded from its installation directory.");
+            SilksongCompatibility.RequireUnlinked(pluginPath);
+            string idPath = Path.Combine(pluginDirectory, "installation.id");
+            SilksongCompatibility.RequireUnlinked(idPath);
             if (new FileInfo(idPath).Length > 64 || !Guid.TryParseExact(File.ReadAllText(idPath).Trim(), "D", out installation) || installation == Guid.Empty)
                 throw new IOException("Invalid tracking installation identity.");
-            using (Process process = Process.GetCurrentProcess())
-            {
-                string gameDirectory = Path.GetDirectoryName(process.MainModule?.FileName)
-                    ?? throw new IOException("Silksong executable path unavailable.");
-                InstallationIdentityPath.RequireCompletedSetup(gameDirectory);
-                string binding = InstallationIdentityPath.ForDirectory(InstallationIdentityPath.DefaultRoot, gameDirectory);
-                RequireUnlinked(binding);
-                if (new FileInfo(binding).Length != 36 || File.ReadAllText(binding) != installation.ToString("D"))
-                    throw new IOException("Silksong tracking is not registered for this game directory.");
-                pid = process.Id;
-                started = process.StartTime.ToUniversalTime().Ticks;
-            }
+            InstallationIdentityPath.RequireCompletedSetup(gameDirectory);
+            string binding = InstallationIdentityPath.ForDirectory(InstallationIdentityPath.DefaultRoot, gameDirectory);
+            SilksongCompatibility.RequireUnlinked(binding);
+            if (new FileInfo(binding).Length != 36 || File.ReadAllText(binding) != installation.ToString("D"))
+                throw new IOException("Silksong tracking is not registered for this game directory.");
+            pid = process.Id;
+            started = process.StartTime.ToUniversalTime().Ticks;
+
             string records = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SoulsTracker", "SilksongRecords", installation.ToString("D"));
-            string leasePath = Path.Combine(records, "writer.lock");
-            RequireUnlinked(leasePath);
-            Directory.CreateDirectory(records);
-            lease = new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            store = new RecordStore(records, DeathRecordGame.Silksong);
+            string? version = null;
+            (lease, store) = SilksongOwnedStartup.Initialize(records, installation, pid, started,
+                () => version = ValidateAndRegister(executable));
             tracking = new SilksongRunTracking(store, installation);
-            heroState = AccessTools.Field(typeof(HeroController), "cState");
-            deadState = AccessTools.Field(heroState.FieldType, "dead");
-            isMemory = AccessTools.Method(typeof(GameManager), "IsMemoryScene", Type.EmptyTypes);
-            if (deadState is null || isMemory is null) throw new MissingMemberException("Silksong death state is unavailable.");
-            Publish();
-            instance = this;
-            patches = new Harmony(PluginId);
-            Patch(typeof(HeroController), "Die", [typeof(bool), typeof(bool)], postfix: nameof(Observe));
-            Patch(typeof(GameManager), "LoadGame", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
-            Patch(typeof(GameManager), "LoadGameFromUI", [typeof(int), typeof(SaveGameData)], prefix: nameof(StartingSelection));
-            // The slot menu can reject a corrupt save or replace/delete a slot without loading it.
-            Type saveSlotButton = typeof(GameManager).Assembly.GetType("UnityEngine.UI.SaveSlotButton", throwOnError: true)!;
-            Type baseEventData = AccessTools.TypeByName("UnityEngine.EventSystems.BaseEventData")
-                ?? throw new MissingMemberException("Silksong save-menu event data is unavailable.");
-            Patch(saveSlotButton, "OnSubmit", [baseEventData], prefix: nameof(StartingSelection));
-            // Confirmation yields for the menu fade before the slot write is attempted.
-            Type restoreButton = typeof(GameManager).Assembly.GetType("UnityEngine.UI.RestoreSaveButton", throwOnError: true)!;
-            Patch(restoreButton, "RestoreSaveConfirmYes", Type.EmptyTypes, prefix: nameof(StartingSelection));
-            Patch(saveSlotButton, "OverrideSaveData", [typeof(RestorePointData)], prefix: nameof(StartingSelection));
-            Patch(typeof(GameManager), "ClearSaveFile", [typeof(int), typeof(Action<bool>)], prefix: nameof(StartingSelection));
-            Patch(typeof(GameManager), "SetLoadedGameData", [typeof(string), typeof(int)], prefix: nameof(BeginNativeLoad), finalizer: nameof(EndNativeLoad));
-            Patch(typeof(GameManager), "SetLoadedGameData", [typeof(SaveGameData), typeof(int)], prefix: nameof(StartingSelection), postfix: nameof(Loaded));
-            Patch(typeof(GameManager), "StartNewGame", [typeof(bool), typeof(bool)], prefix: nameof(StartingSelection), postfix: nameof(NewGame));
-            Patch(typeof(GameManager), "GetSaveGameData", [typeof(int)], postfix: nameof(PrepareSaveData));
-            Patch(typeof(GameManager), "PreparePlayerDataForSave", [typeof(int)], postfix: nameof(PrepareGameSave));
             SceneManager.activeSceneChanged += SceneChanged;
-            Logger.LogInfo("Silksong tracking initialized for " + GameVersion + ".");
+            sceneSubscribed = true;
+            // Patch callbacks remain inert until startup has completed.
+            instance = this;
+            Logger.LogInfo("Silksong tracking initialized for " + version + ".");
         }
         catch (Exception error)
         {
@@ -107,30 +86,64 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
         }
     }
 
-    private void Patch(Type type, string method, Type[] arguments, string? prefix = null, string? postfix = null, string? finalizer = null)
+    // Keep game and patch type resolution out of the ownership and receipt-invalidation path.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private string ValidateAndRegister(string executable)
     {
-        var target = AccessTools.DeclaredMethod(type, method, arguments) ?? throw new MissingMethodException(type.Name, method);
-        patches!.Patch(target, prefix: prefix is null ? null : new HarmonyMethod(typeof(SilksongTrackerPlugin), prefix),
-            postfix: postfix is null ? null : new HarmonyMethod(typeof(SilksongTrackerPlugin), postfix),
-            finalizer: finalizer is null ? null : new HarmonyMethod(typeof(SilksongTrackerPlugin), finalizer));
+        if (typeof(BaseUnityPlugin).Assembly.GetName().Version != new Version(5, 4, 23, 4))
+            throw new NotSupportedException("Unsupported Silksong BepInEx version.");
+        Assembly game = typeof(HeroController).Assembly;
+        string version = typeof(Constants).GetField("GAME_VERSION", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly)
+            ?.GetRawConstantValue() as string ?? throw new NotSupportedException("Silksong version is unavailable.");
+        SilksongCompatibility profile = SilksongCompatibility.Inspect(executable, version)
+            ?? throw new NotSupportedException("Unsupported Silksong game binaries.");
+        // BepInEx can load the assembly from bytes. Check the loaded module as well as the on-disk files.
+        if (game.ManifestModule.ModuleVersionId != profile.ModuleId)
+            throw new NotSupportedException("The loaded Silksong module does not match the qualified game files.");
+        contract = SilksongHookContract.Resolve(profile.DeathSignature, typeof(HeroController),
+            game.GetType("HeroControllerStates", throwOnError: true)!, typeof(GameManager),
+            game.GetType("UnityEngine.UI.SaveSlotButton", throwOnError: true)!,
+            game.GetType("UnityEngine.UI.RestoreSaveButton", throwOnError: true)!,
+            Type.GetType("UnityEngine.EventSystems.BaseEventData, UnityEngine.UI", throwOnError: true)!,
+            typeof(SaveGameData), typeof(RestorePointData));
+        patches = new Harmony(PluginId);
+        contract.Register(Patch, Unpatch);
+        return profile.Version;
     }
 
-    private static void Observe(object __instance, bool __0, ref IEnumerator __result)
+    private void Patch(MethodInfo target, SilksongHook hook)
+    {
+        (string? Prefix, string? Postfix, string? Finalizer) callbacks = hook switch
+        {
+            SilksongHook.Observe => (null, nameof(Observe), null),
+            SilksongHook.Selection => (nameof(StartingSelection), null, null),
+            SilksongHook.NativeLoad => (nameof(BeginNativeLoad), null, nameof(EndNativeLoad)),
+            SilksongHook.Loaded => (nameof(StartingSelection), nameof(Loaded), null),
+            SilksongHook.NewGame => (nameof(StartingSelection), nameof(NewGame), null),
+            SilksongHook.SaveSnapshot => (null, nameof(PrepareSaveData), null),
+            SilksongHook.PrepareSave => (null, nameof(PrepareGameSave), null),
+            _ => throw new ArgumentOutOfRangeException(nameof(hook)),
+        };
+        patches!.Patch(target, prefix: Callback(callbacks.Prefix), postfix: Callback(callbacks.Postfix), finalizer: Callback(callbacks.Finalizer));
+        static HarmonyMethod? Callback(string? name) => name is null ? null : new HarmonyMethod(typeof(SilksongTrackerPlugin), name);
+    }
+
+    private static void Observe(object __instance, bool __0, ref IEnumerator? __result)
     {
         var plugin = instance;
-        if (plugin is null || __0) return;
-        __result = new DeathObservation(__result, () => plugin.IsDead(__instance), plugin.Count);
+        if (plugin is null) return;
+        __result = SilksongHookContract.ObserveDeath(__result, __0, () => plugin.IsDead(__instance), plugin.Count);
     }
 
     private bool? IsDead(object hero)
     {
-        try { return deadState.GetValue(heroState.GetValue(hero)) as bool?; }
+        try { return contract.Dead.GetValue(contract.HeroState.GetValue(hero)) as bool?; }
         catch (Exception error) { Logger.LogError(error); return null; }
     }
 
     private void Count() => Guard(() =>
     {
-        if (GameManager.instance is { } game && game.profileID == slot && !Equals(isMemory.Invoke(game, null), true))
+        if (instance == this && GameManager.instance is { } game && game.profileID == slot && contract.OutsideMemory(game))
         {
             tracking.AcceptedDeath();
             Publish();
@@ -139,8 +152,9 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private static void BeginNativeLoad(string __0, int __1, out (string Json, int Slot)? __state)
     {
-        StartingSelection();
         __state = nativeLoad;
+        if (instance is null) return;
+        StartingSelection();
         nativeLoad = (__0, __1);
     }
 
@@ -148,35 +162,51 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private static void StartingSelection() => instance?.Guard(() => instance?.CloseForSelection());
 
-    private static void Loaded(SaveGameData __0, int __1) => instance?.Guard(() =>
-        instance?.Open(__0.sceneData, __1, false, nativeLoad is { } load && load.Slot == __1 ? load.Json : null));
+    private static void Loaded(GameManager __instance, SaveGameData? __0, int __1, bool __runOriginal)
+    {
+        var plugin = instance;
+        if (plugin is null || __0 is null || __0.sceneData is not { } scene ||
+            !SilksongHookContract.AppliedLoad(__runOriginal, __1, __instance.profileID, __0.playerData, scene,
+                __instance.playerData, __instance.sceneData)) return;
+        plugin.Guard(() => plugin.Open(scene, __1, null, nativeLoad is { } load && load.Slot == __1 ? load.Json : null));
+    }
 
-    private static void NewGame(GameManager __instance) => instance?.Guard(() => instance?.Open(__instance.sceneData, __instance.profileID, true));
+    private static void NewGame(GameManager __instance, bool __runOriginal)
+    {
+        var plugin = instance;
+        if (plugin is null) return;
+        int selectedSlot = __instance.profileID;
+        // StartNewGame installs PlayerData synchronously; it can defer resetting SceneData.
+        if (__instance.playerData is not { } player ||
+            !SilksongHookContract.AppliedNewGame(__runOriginal, selectedSlot, player)) return;
+        plugin.Guard(() => plugin.Open(null, selectedSlot, player));
+    }
 
     private static void PrepareSaveData(SaveGameData __result, int __0) => instance?.Guard(() => instance?.ReapplyNewRunMarker(__result.playerData, __result.sceneData, __0));
 
     private static void PrepareGameSave(GameManager __instance, int __0) => instance?.Guard(() => instance?.ReapplyNewRunMarker(__instance.playerData, __instance.sceneData, __0));
 
-    private void Open(SceneData data, int selectedSlot, bool startingNew, string? nativeJson = null)
+    private void Open(SceneData? data, int selectedSlot, PlayerData? startingPlayer, string? nativeJson = null)
     {
         CloseForSelection();
-        if (selectedSlot is < 1 or > 4) return;
+        if (selectedSlot is < 1 or > 4 || (data is null && startingPlayer is null)) return;
+        bool startingNew = startingPlayer is not null;
         Guid id = Guid.Empty;
         bool needsMarker = false;
         tracking.Open(selectedSlot, () =>
         {
-            Guid? existing = startingNew ? null : ReadMarker(data);
+            Guid? existing = startingNew ? null : ReadMarker(data!);
             needsMarker = existing is null;
             string? fingerprint = !startingNew && needsMarker && nativeJson is not null ? Fingerprint(nativeJson) : null;
             (Guid resolved, bool enroll) = tracking.Resolve(existing, selectedSlot, startingNew, fingerprint);
             id = resolved;
             return (id, enroll);
         });
-        if (needsMarker && !startingNew) WriteMarker(data, id);
+        if (needsMarker && !startingNew) WriteMarker(data!, id);
         else if (nativeJson is not null) tracking.ConfirmEnrollment(selectedSlot, id);
         run = id;
         slot = selectedSlot;
-        newRunPlayer = startingNew ? PlayerData.instance : null;
+        newRunPlayer = startingPlayer;
         Publish();
     }
 
@@ -201,7 +231,7 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private void SceneChanged(Scene previous, Scene current)
     {
-        if (current.name is "Quit_To_Menu" or "Menu_Title" or "PermaDeath") Guard(Close);
+        if (instance == this && current.name is ("Quit_To_Menu" or "Menu_Title" or "PermaDeath")) Guard(Close);
     }
 
     private void Update()
@@ -250,25 +280,34 @@ public sealed class SilksongTrackerPlugin : BaseUnityPlugin
 
     private void ShutDown()
     {
-        if (instance == this)
+        bool wasActive = instance == this;
+        if (wasActive) instance = null;
+        try
         {
-            instance = null;
-            SceneManager.activeSceneChanged -= SceneChanged;
-            patches?.UnpatchSelf();
-            Guard(() =>
+            if (sceneSubscribed)
             {
-                Close();
-                tracking.PublishShutdown(pid, started);
-            });
+                SceneManager.activeSceneChanged -= SceneChanged;
+                sceneSubscribed = false;
+            }
+            Unpatch();
+            if (wasActive)
+                Guard(() =>
+                {
+                    Close();
+                    tracking.PublishShutdown(pid, started);
+                });
         }
-        lease?.Dispose();
-        lease = null;
+        catch (Exception error) { Logger.LogError(error); }
+        finally
+        {
+            lease?.Dispose();
+            lease = null;
+        }
     }
 
-    private static void RequireUnlinked(string path)
+    private void Unpatch()
     {
-        for (string? cursor = path; cursor != null; cursor = Path.GetDirectoryName(cursor))
-            if ((File.Exists(cursor) || Directory.Exists(cursor)) && (File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("Linked tracking paths are unsupported.");
+        patches?.UnpatchSelf();
+        patches = null;
     }
 }

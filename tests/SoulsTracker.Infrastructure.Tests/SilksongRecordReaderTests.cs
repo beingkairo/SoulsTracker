@@ -27,6 +27,9 @@ public sealed class SilksongRecordReaderTests : IDisposable
         Assert.Null(reader.Read(game, installation).Record);
         store.WriteSilksongStatus(installation, 43, now.UtcTicks, record);
         Assert.Null(reader.Read(game, installation).Record);
+        store.WriteSilksongStatus(installation, 42, now.UtcTicks,
+            new DeathRecord(installation, Guid.NewGuid(), 1, 4, 5, now.UtcTicks, DeathRecordGame.Silksong));
+        Assert.Null(reader.Read(game, installation).Record);
         store.WriteSilksongStatus(installation, 42, now.UtcTicks, record);
         now = DateTimeOffset.UtcNow;
         Assert.Equal(4, reader.Read(game, installation).Record?.Total);
@@ -53,6 +56,9 @@ public sealed class SilksongRecordReaderTests : IDisposable
 
         store.WriteSilksongStatus(installation, 42, DateTime.UtcNow.Ticks, record, closed: true);
         Assert.Equal(1, reader.Read(root, installation).Record?.Total);
+        File.WriteAllText(Path.Combine(records, "active.record"), record.Encode().Replace("\n1\n1\n2\n", "\n1\n0\n2\n", StringComparison.Ordinal));
+        Assert.Null(reader.Read(root, installation).Record);
+        Assert.Equal(1, store.Load(run)?.Total);
         new RecordStore(records).Commit(new DeathRecord(installation, run, 1, 1, 2, DateTime.UtcNow.Ticks));
         Assert.Null(reader.Read(root, installation).Record);
     }
