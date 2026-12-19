@@ -4,6 +4,7 @@ using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using Soulstracker.Silksong;
 
 namespace SoulsTracker.Infrastructure;
 
@@ -13,15 +14,11 @@ public sealed record SilksongInstallation(string Directory, string Version, bool
     public bool HasPendingLoaderSetup { get; init; }
 }
 
-/// <summary>Identifies the verified Windows Steam build without loading game code.</summary>
+/// <summary>Identifies qualified Windows Steam builds without loading game code.</summary>
 public static partial class SilksongInstallDiscovery
 {
-    internal const string ProcessName = "Hollow Knight Silksong";
-    internal const string Executable = ProcessName + ".exe";
-    internal const string Version = "1.0.30000";
-    private const string GameHash = "70713BB2B1F1B0C4C6B7007FA6A8446CF79818CB5E308C48C094C4D1DE7114BB";
-    private const string ExeHash = "5957B04989DE6E242938F5EE0FC745A5B1AF42DA8CCA44B0E6F8DAF30D836496";
-    private const string SteamApiHash = "1ADD7F151FA644870A735AE86E68D1F019F296130D8E7C0A7ED3ECC7482DCCBC";
+    internal const string ProcessName = SilksongCompatibility.ProcessName;
+    internal const string Executable = SilksongCompatibility.Executable;
     internal const string LoaderProxyHash = "C8D4F45CA81979ACDA889AAA1B4334E010B70E4C3960B15D323D2829AB424257";
     internal static readonly (string Name, string Sha256)[] LoaderCore =
     [
@@ -77,14 +74,13 @@ public static partial class SilksongInstallDiscovery
         {
             directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
             string exe = Path.Combine(directory, Executable);
-            string assembly = Path.Combine(directory, ProcessName + "_Data", "Managed", "Assembly-CSharp.dll");
+            string assembly = SilksongCompatibility.ManagedPath(directory);
             HollowKnightInstallDiscovery.EnsureSafePath(exe);
             HollowKnightInstallDiscovery.EnsureSafePath(assembly);
             if (!File.Exists(exe) || new FileInfo(assembly) is not { Exists: true, Length: <= 33554432 }) return null;
             string? version = ReadVersion(assembly);
             if (version is null) return null;
-            string steamLibrary = Path.Combine(directory, ProcessName + "_Data", "Plugins", "x86_64", "steam_api64.dll");
-            bool supported = version == Version && MatchesHash(exe, ExeHash) && MatchesHash(assembly, GameHash) && MatchesHash(steamLibrary, SteamApiHash);
+            bool supported = SilksongCompatibility.Inspect(exe, version) is not null;
             string pending = Path.Combine(directory, SilksongPluginInstaller.PendingLoaderDirectory);
             HollowKnightInstallDiscovery.EnsureSafePath(pending);
             return new(directory, version, supported, supported && HasLoader(directory))
@@ -123,7 +119,7 @@ public static partial class SilksongInstallDiscovery
     {
         string config = Path.Combine(path, "doorstop_config.ini");
         HollowKnightInstallDiscovery.EnsureSafePath(config);
-        return new FileInfo(config) is { Exists: true, Length: <= 16384 } && DoorstopEnabled(File.ReadAllText(config)) &&
+        return !HasAlternateLoader(path) && new FileInfo(config) is { Exists: true, Length: <= 16384 } && DoorstopEnabled(File.ReadAllText(config)) &&
             MatchesHash(Path.Combine(path, "winhttp.dll"), LoaderProxyHash) &&
             LoaderCore.All(file => MatchesHash(Path.Combine(path, "BepInEx", "core", file.Name), file.Sha256));
     }

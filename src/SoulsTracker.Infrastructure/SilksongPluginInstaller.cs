@@ -12,6 +12,8 @@ public sealed class SilksongPluginInstaller
     internal const string IdentityName = "installation.id";
     internal const string PendingLoaderDirectory = InstallationIdentityPath.PendingLoaderDirectory;
     private const string PayloadHashName = "payload.sha256";
+    private const string ReleasedV230Digest = "FCA389E78E062FFD3B5FB702E70DC3A4A9BEB2A553D83609E47D6F7BB8F205E7";
+    public const string PredecessorUpgradeMessage = "Update Silksong tracking: close the game, choose Uninstall Death Tracking, then Install Death Tracking in the same folder. Saved totals will be kept.";
     private static readonly string[] LoaderMoveOrder = ["BepInEx", "doorstop_config.ini", ".doorstop_version", "steam_appid.txt", "winhttp.dll"];
     private readonly string payload;
     private readonly string trustedDigest;
@@ -47,10 +49,15 @@ public sealed class SilksongPluginInstaller
         if (HashPayload(payload) != trustedDigest) throw new IOException("The Silksong plugin does not match the bundled payload digest.");
         string pending = Path.Combine(game.Directory, PendingLoaderDirectory);
         HollowKnightInstallDiscovery.EnsureSafePath(pending);
-        if (Directory.Exists(pending)) return CompleteLoaderSetup(game.Directory, pending, ReadIdentity(InstallationIdentityPath.ForDirectory(identities, game.Directory)));
+        if (Directory.Exists(pending)) return CompleteLoaderSetup(game.Directory, pending, ReadDirectoryRegistration(game.Directory));
         if (File.Exists(pending)) throw new IOException("A file conflicts with Silksong setup. It was left unchanged.");
         string final = PluginPath(game.Directory);
-        if (Directory.Exists(final) || File.Exists(final)) throw new IOException("A Silksong tracking installation already exists.");
+        if (Directory.Exists(final) || File.Exists(final))
+        {
+            ReadInstalledIdentity(game.Directory, identities, out bool predecessor);
+            throw new IOException(predecessor ? PredecessorUpgradeMessage : "A Silksong tracking installation already exists.");
+        }
+        RequireNoAlternateLoader(game.Directory);
         if (!game.HasSupportedLoader)
         {
             if (!game.CanInstallLoader)
@@ -68,6 +75,8 @@ public sealed class SilksongPluginInstaller
             CheckOwned(stage, id);
             Directory.CreateDirectory(Path.GetDirectoryName(final)!);
             RequireClosed();
+            RequireNoAlternateLoader(game.Directory);
+            HollowKnightInstallDiscovery.EnsureSafePath(final);
             Directory.Move(stage, final);
             CheckOwned(final, id);
             return id;
@@ -127,6 +136,7 @@ public sealed class SilksongPluginInstaller
 
     private Guid CompleteLoaderSetupCore(string directory, string pending, Guid id)
     {
+        RequireDirectoryRegistration(directory, id);
         RequireNoAlternateLoader(directory);
         // A published pending directory contains a complete validated transaction before the first move.
         // Each atomic, non-overwriting move can be detected after a restart. The proxy goes last.
@@ -138,11 +148,12 @@ public sealed class SilksongPluginInstaller
         HollowKnightInstallDiscovery.EnsureSafePath(stagedTree);
         HollowKnightInstallDiscovery.EnsureSafePath(liveTree);
         bool moveTree = Directory.Exists(stagedTree);
-        if (moveTree && (Directory.Exists(liveTree) || File.Exists(liveTree)))
+        if (File.Exists(stagedTree) || (moveTree && (Directory.Exists(liveTree) || File.Exists(liveTree))))
             throw new IOException("Existing BepInEx files conflict with interrupted Silksong setup and were preserved.");
         string treeRoot = moveTree ? pending : directory;
-        CheckOwned(PluginPath(treeRoot), id);
-        if (!SilksongInstallDiscovery.MatchesHash(Path.Combine(PluginPath(treeRoot), PayloadName), trustedDigest))
+        string pendingDigest = CheckOwned(PluginPath(treeRoot), id);
+        // Finish the released transaction as written. Updating the plugin is a separate operation.
+        if (pendingDigest != trustedDigest && pendingDigest != ReleasedV230Digest)
             throw new IOException("Interrupted Silksong setup contains a different tracking plugin.");
         foreach ((string name, string digest) in SilksongLoaderPackage.ComponentHashes)
         {
@@ -158,7 +169,7 @@ public sealed class SilksongPluginInstaller
             HollowKnightInstallDiscovery.EnsureSafePath(to);
             bool staged = File.Exists(from);
             bool exists = File.Exists(to) || Directory.Exists(to);
-            if (!SilksongInstallDiscovery.MatchesHash(staged ? from : to, digest) ||
+            if (Directory.Exists(from) || !SilksongInstallDiscovery.MatchesHash(staged ? from : to, digest) ||
                 (staged && exists && (name != "steam_appid.txt" || !SilksongInstallDiscovery.MatchesHash(to, digest))))
                 throw new IOException("Interrupted Silksong setup conflicts with existing loader files. No files were replaced.");
         }
@@ -167,7 +178,13 @@ public sealed class SilksongPluginInstaller
         foreach (string name in LoaderMoveOrder)
         {
             RequireClosed();
-            if (name == "winhttp.dll") RequireNoAlternateLoader(directory);
+            if (name == "winhttp.dll")
+            {
+                RequireNoAlternateLoader(directory);
+                RequireDirectoryRegistration(directory, id);
+                if (CheckOwned(PluginPath(directory), id) != pendingDigest)
+                    throw new IOException("Tracking payload changed during setup. Existing files were preserved.");
+            }
             string from = Path.Combine(pending, name);
             string to = Path.Combine(directory, name);
             HollowKnightInstallDiscovery.EnsureSafePath(from);
@@ -177,6 +194,9 @@ public sealed class SilksongPluginInstaller
                 if (name == "BepInEx")
                 {
                     if (!moveTree) continue;
+                    RequireDirectoryRegistration(directory, id);
+                    if (CheckOwned(PluginPath(pending), id) != pendingDigest)
+                        throw new IOException("Tracking payload changed during setup. Existing files were preserved.");
                     Directory.Move(from, to);
                 }
                 else if (File.Exists(from))
@@ -195,7 +215,7 @@ public sealed class SilksongPluginInstaller
             {
                 // Roll back only moves made in this attempt, without touching conflicting files.
                 // If rollback cannot safely finish, the same durable transaction remains resumable.
-                try { RestoreStagedMoves(directory, pending, moved, id); }
+                try { RestoreStagedMoves(directory, pending, moved, id, pendingDigest); }
                 catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
                 {
                     throw new IOException("Silksong setup stopped. Existing files were preserved. Close the game, resolve folder access or conflicts, then retry Install Death Tracking.", new AggregateException(error, rollbackError));
@@ -210,10 +230,10 @@ public sealed class SilksongPluginInstaller
     private static void RequireNoAlternateLoader(string directory)
     {
         if (SilksongInstallDiscovery.HasAlternateLoader(directory))
-            throw new IOException("An alternate loader appeared during Silksong setup. Its files were left unchanged and setup cannot resume alongside it.");
+            throw new IOException("An alternate loader was found. Its files were left unchanged. Silksong tracking setup cannot proceed alongside it.");
     }
 
-    private void RestoreStagedMoves(string directory, string pending, List<string> moved, Guid id)
+    private void RestoreStagedMoves(string directory, string pending, List<string> moved, Guid id, string pendingDigest)
     {
         foreach (string name in moved.AsEnumerable().Reverse())
         {
@@ -228,8 +248,8 @@ public sealed class SilksongPluginInstaller
                 foreach ((string component, string digest) in SilksongLoaderPackage.ComponentHashes)
                     if (component.StartsWith("BepInEx/", StringComparison.Ordinal) && !SilksongInstallDiscovery.MatchesHash(Path.Combine(directory, component), digest))
                         throw new IOException("A loader file changed after setup started.");
-                CheckOwned(PluginPath(directory), id);
-                if (!SilksongInstallDiscovery.MatchesHash(Path.Combine(PluginPath(directory), PayloadName), trustedDigest)) throw new IOException("Tracking payload changed after setup started.");
+                RequireDirectoryRegistration(directory, id);
+                if (CheckOwned(PluginPath(directory), id) != pendingDigest) throw new IOException("Tracking payload changed after setup started.");
                 Directory.Move(from, to);
             }
             else if (SilksongInstallDiscovery.MatchesHash(from, SilksongLoaderPackage.ComponentHashes[name])) File.Move(from, to);
@@ -263,15 +283,27 @@ public sealed class SilksongPluginInstaller
     public void Remove(string directory, Guid installation)
     {
         RequireClosed();
+        directory = Path.GetFullPath(directory);
+        InstallationIdentityPath.RequireCompletedSetup(directory);
+        RequireDirectoryRegistration(directory, installation);
         string final = PluginPath(directory);
-        CheckOwned(final, installation);
+        string digest = CheckOwned(final, installation);
 
         string stage = StagePath(directory);
         RequireClosed();
+        InstallationIdentityPath.RequireCompletedSetup(directory);
+        RequireDirectoryRegistration(directory, installation);
+        if (CheckOwned(final, installation) != digest) throw new IOException("The tracking payload changed during removal. It was preserved.");
         Directory.Move(final, stage);
-        try { CheckOwned(stage, installation); }
-        catch (IOException)
+        try
         {
+            RequireDirectoryRegistration(directory, installation);
+            if (CheckOwned(stage, installation) != digest) throw new IOException("The tracking payload changed during removal. It was preserved.");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            HollowKnightInstallDiscovery.EnsureSafePath(stage);
+            HollowKnightInstallDiscovery.EnsureSafePath(final);
             Directory.Move(stage, final);
             throw;
         }
@@ -288,18 +320,39 @@ public sealed class SilksongPluginInstaller
 
     public static Guid? ReadInstalledIdentity(string directory) => ReadInstalledIdentity(directory, InstallationIdentityPath.DefaultRoot);
 
-    internal static Guid? ReadInstalledIdentity(string directory, string identities)
+    public static Guid? ReadInstalledIdentity(string directory, out bool predecessor) =>
+        ReadInstalledIdentity(directory, InstallationIdentityPath.DefaultRoot, out predecessor);
+
+    internal static Guid? ReadInstalledIdentity(string directory, string identities) => ReadInstalledIdentity(directory, identities, out _);
+
+    internal static Guid? ReadInstalledIdentity(string directory, string identities, out bool predecessor)
     {
+        predecessor = false;
         try
         {
             InstallationIdentityPath.RequireCompletedSetup(Path.GetFullPath(directory));
             string path = PluginPath(directory);
             Guid id = ReadIdentity(Path.Combine(path, IdentityName));
-            CheckOwned(path, id);
-            return ReadIdentity(InstallationIdentityPath.ForDirectory(identities, directory)) == id ? id : null;
+            if (ReadIdentity(InstallationIdentityPath.ForDirectory(identities, directory)) != id) return null;
+            predecessor = CheckOwned(path, id) == ReleasedV230Digest;
+            return id;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         { return null; }
+    }
+
+    private void RequireDirectoryRegistration(string directory, Guid installation)
+    {
+        if (ReadDirectoryRegistration(directory) != installation)
+            throw new IOException("This Silksong folder has no matching tracking registration. The plugin was left unchanged.");
+    }
+
+    private Guid ReadDirectoryRegistration(string directory)
+    {
+        string path = InstallationIdentityPath.ForDirectory(identities, directory);
+        HollowKnightInstallDiscovery.EnsureSafePath(path);
+        if (!File.Exists(path)) throw new IOException("This Silksong folder has no tracking registration. The plugin was left unchanged.");
+        return ReadIdentity(path);
     }
 
     private Guid ResolveIdentity(string directory)
@@ -334,9 +387,10 @@ public sealed class SilksongPluginInstaller
         return path;
     }
 
-    private static void CheckOwned(string directory, Guid installation)
+    private static string CheckOwned(string directory, Guid installation)
     {
         if (installation == Guid.Empty) throw new IOException("The tracking installation has no ownership ID.");
+        HollowKnightInstallDiscovery.EnsureSafePath(directory);
         var entries = Directory.EnumerateFileSystemEntries(directory).Take(4).Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal);
         if (!entries.SetEquals([IdentityName, PayloadName, PayloadHashName]))
             throw new IOException("The tracking folder contains missing or unexpected entries; it was preserved.");
@@ -344,6 +398,7 @@ public sealed class SilksongPluginInstaller
         string hash = ReadSmall(Path.Combine(directory, PayloadHashName), 64);
         if (identity != installation.ToString("D") || hash != HashPayload(Path.Combine(directory, PayloadName)))
             throw new IOException("The tracking installation no longer matches its ownership receipt.");
+        return hash;
     }
 
     private static string ReadSmall(string path, int length)
