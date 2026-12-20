@@ -10,13 +10,13 @@ import zipfile
 import verify_hollow_knight_input as hollow_knight
 import get_hollow_knight_input as ci_input
 
-IMPLEMENTATION = "15c5791ac48bf1650906d73a5c3a599f62ba6c4d"
-SOURCE = "15c5791ac48bf1650906d73a5c3a599f62ba6c4d"
-SOURCE_TREE = "4c0a11732f65f0b1db0b14a5fc72fb1fd124bad3"
-VERSION = "2.3.0"
+IMPLEMENTATION = "420061df75535e67cbbfd8ce24e1cea36dab0cdd"
+SOURCE = "420061df75535e67cbbfd8ce24e1cea36dab0cdd"
+SOURCE_TREE = "e8ac6490b2e27e09cbed1379a8f5669ba28b8df7"
+VERSION = "2.3.1"
 STEM = f"SoulsTrackerV{VERSION}"
 PAYLOAD_COUNT = 497
-# No local v2.3.0 bytes are pre-approved; publication requires approval of the signed CI manifest.
+# No local v2.3.1 bytes are pre-approved; publication requires approval of the signed CI manifest.
 APPROVED = {
     f"{STEM}.exe": None,
     f"{STEM}-portable.zip": None,
