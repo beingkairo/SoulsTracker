@@ -89,6 +89,12 @@ $expectedChanges = if ($version -eq '2.2.0') {
         '- Improved Tracker, Overlay, and Settings layouts and access to update results in compact windows.'
         '- Fixed stale text exports.'
     ) -join "`n"
+} elseif ($version -eq '2.3.1') {
+    @(
+        '- Added Hollow Knight: Silksong Sea of Sorrow death tracking on Windows Steam build 27374781 (1.1.33404). Windows Steam build 22479045 (1.0.30000) remains supported.',
+        '- If you already track Silksong, close the game after updating SoulsTracker. Choose **Uninstall Death Tracking**, then **Install Death Tracking** in the same game directory. Restart Silksong and reopen your tracked save. Your recorded deaths and manual adjustments are preserved. Do not delete your tracking records.',
+        '- The hosted-overlay fix shows an unavailable count as unavailable instead of displaying zero. It takes effect only after a separate hosted deployment.'
+    ) -join "`n"
 } elseif ($version -eq '2.1.2') {
     @(
         '- Expanded Bloodborne 1.09 death tracking to compatible PC runtimes, including Mrsuss60 bbport, Lantern Engine and deadinside28 Windows bbport, while preserving existing shadPS4 tracking.',
